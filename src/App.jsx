@@ -1,5 +1,5 @@
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
-import { Settings, Sparkles, LayoutGrid, PlusCircle, Trophy, Crown, Radio } from "lucide-react";
+import { Settings, LayoutGrid, PlusCircle, Trophy, Crown, Radio } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "./lib/api.js";
 import { getSessionId } from "./lib/api.js";
@@ -87,12 +87,6 @@ export default function App({ children }) {
 
       <main className="flex-1 mx-auto w-full max-w-[1700px] px-5 lg:px-8 py-6">{children}</main>
 
-      <footer className="border-t border-white/[0.06] py-6 text-center text-xs text-slate-500">
-        <div className="mx-auto max-w-[1700px] px-5 flex items-center justify-center gap-2">
-          <Sparkles className="w-3.5 h-3.5 text-brand-400" />
-          Daily Prompt Premium · self-hosted · crafted with the Vibe Workshop
-        </div>
-      </footer>
     </div>
   );
 }
