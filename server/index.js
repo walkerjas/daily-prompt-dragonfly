@@ -81,6 +81,18 @@ function fmtResponse(r, sessionId) {
   };
 }
 
+function fmtShout(s) {
+  if (!s) return null;
+  return {
+    id: s.id,
+    responseId: s.response_id,
+    personName: s.person_name,
+    text: s.text,
+    imageUrl: s.image_url,
+    createdAt: iso(s.created_at),
+  };
+}
+
 // ---- health ----
 app.get("/api/health", (c, res) => res.json({ status: "ok" }));
 
@@ -208,7 +220,7 @@ app.post("/api/responses/:id/react", (c, res) => {
 // ---- shouts (comments) ----
 app.get("/api/responses/:id/shouts", (c, res) => {
   const rows = all("SELECT * FROM shouts WHERE response_id = ? ORDER BY created_at", [c.params.id]);
-  res.json(rows.map((s) => ({ ...s, createdAt: iso(s.created_at) })));
+  res.json(rows.map((s) => fmtShout(s)));
 });
 
 app.post("/api/responses/:id/shouts", (c, res) => {
@@ -217,7 +229,7 @@ app.post("/api/responses/:id/shouts", (c, res) => {
   if (!id || !b.personName || (!b.text && !b.imageUrl)) return res.status(400).json({ error: "Invalid request" });
   const info = run("INSERT INTO shouts (response_id, person_name, text, image_url) VALUES (?,?,?,?)", [id, b.personName, b.text ?? null, b.imageUrl ?? null]);
   const row = q("SELECT * FROM shouts WHERE id = ?", [info.lastInsertRowid]);
-  res.status(201).json({ ...row, createdAt: iso(row.created_at) });
+  res.status(201).json(fmtShout(row));
 });
 
 // ---- tmdb watch/streaming providers ----
