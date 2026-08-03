@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import db from "./db.js";
-import { searchAll, tmdbPageUrl } from "./search.js";
+import { searchAll, tmdbPageUrl, tmdbDetails } from "./search.js";
 
 const app = express();
 app.use(cors());
@@ -58,17 +58,26 @@ async function autoActivateScheduled() {
 }
 
 function fmtResponse(r, sessionId) {
+  if (!r) return null;
   const reacted = sessionId
     ? db.prepare("SELECT 1 FROM reactions WHERE response_id = ? AND session_id = ?").get(r.id, sessionId) != null
     : false;
   return {
-    ...r,
+    id: r.id,
+    questionId: r.question_id,
     isAnonymous: !!r.is_anonymous,
+    personName: r.person_name,
+    itemTitle: r.item_title,
+    itemSubtitle: r.item_subtitle,
+    itemType: r.item_type,
+    artworkUrl: r.artwork_url,
+    streamingServices: r.streaming_services,
+    externalId: r.external_id,
+    createdAt: iso(r.created_at),
     reactionCount: reactionCount(r.id),
     hasReacted: !!reacted,
     shoutCount: shoutCount(r.id),
     tmdbUrl: tmdbPageUrl(r.external_id),
-    createdAt: iso(r.created_at),
   };
 }
 
@@ -105,6 +114,16 @@ app.get("/api/questions/live", async (c, res) => {
 app.delete("/api/questions/:id", (c, res) => {
   run("DELETE FROM questions WHERE id = ?", [c.params.id]);
   res.status(204).end();
+});
+
+app.put("/api/questions/:id", (c, res) => {
+  const { text, category } = c.body || {};
+  if (!text) return res.status(400).json({ error: "text required" });
+  run("UPDATE questions SET text = ? WHERE id = ?", [text, c.params.id]);
+  if (category) run("UPDATE questions SET category = ? WHERE id = ?", [category, c.params.id]);
+  const row = q("SELECT * FROM questions WHERE id = ?", [c.params.id]);
+  if (!row) return res.status(404).json({ error: "Not found" });
+  res.json({ ...fmtQ(row), responseCount: respCount(row.id) });
 });
 
 app.put("/api/questions/:id/live", (c, res) => {
@@ -199,6 +218,35 @@ app.post("/api/responses/:id/shouts", (c, res) => {
   const info = run("INSERT INTO shouts (response_id, person_name, text, image_url) VALUES (?,?,?,?)", [id, b.personName, b.text ?? null, b.imageUrl ?? null]);
   const row = q("SELECT * FROM shouts WHERE id = ?", [info.lastInsertRowid]);
   res.status(201).json({ ...row, createdAt: iso(row.created_at) });
+});
+
+// ---- tmdb watch/streaming providers ----
+app.get("/api/watch/:externalId", async (c, res) => {
+  const m = (c.params.externalId || "").match(/^tmdb-(movie|tv)-(\d+)$/);
+  if (!m) return res.status(404).json({ error: "No watch info" });
+  const [, kind, id] = m;
+  const key = process.env.VITE_TMDB_API_KEY || process.env.TMDB_API_KEY;
+  if (!key) return res.status(404).json({ error: "No tmdb key" });
+  const d = await fetch(`https://api.themoviedb.org/3/${kind}/${id}/watch/providers?api_key=${key}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const entry = d?.results?.US;
+  if (!entry) return res.status(404).json({ error: "No US providers" });
+  const flat = (entry.flatrate || []).concat(entry.ads || []).concat(entry.free || []);
+  const rent = entry.rent || [];
+  const buy = entry.buy || [];
+  const norm = (arr) => (arr || []).map((p) => ({ name: p.provider_name, logo: p.logo_path ? `https://image.tmdb.org/t/p/original${p.logo_path}` : null }));
+  res.json({
+    link: entry.link || null,
+    stream: norm(flat),
+    rent: norm(rent),
+    buy: norm(buy),
+  });
+});
+
+// ---- tmdb details (overview/genres for the Answer drawer) ----
+app.get("/api/metadata/:externalId", async (c, res) => {
+  const d = await tmdbDetails(c.params.externalId).catch(() => null);
+  if (!d) return res.status(404).json({ error: "No metadata" });
+  res.json(d);
 });
 
 // ---- search ----

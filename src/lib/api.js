@@ -36,6 +36,8 @@ export const api = {
   shouts: (id) => req("GET", `/api/responses/${id}/shouts`),
   shout: (id, body) => req("POST", `/api/responses/${id}/shouts`, body),
   search: (q, type = "all") => req("GET", `/api/search?q=${encodeURIComponent(q)}&type=${type}`),
+  metadata: (externalId) => req("GET", `/api/metadata/${encodeURIComponent(externalId)}`),
+  watch: (externalId) => req("GET", `/api/watch/${encodeURIComponent(externalId)}`),
   stats: () => req("GET", "/api/stats"),
   upload: (file) => {
     const fd = new FormData();

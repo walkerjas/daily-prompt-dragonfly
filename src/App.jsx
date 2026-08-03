@@ -45,8 +45,8 @@ export default function App({ children }) {
       <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-ink-950/70 backdrop-blur-xl">
         <div className="mx-auto max-w-[1700px] px-5 lg:px-8 h-[68px] flex items-center gap-4">
           <button onClick={() => navigate("/")} className="flex items-center gap-3 group">
-            <div className="relative w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-500 to-fuchsia-500 grid place-items-center text-xl shadow-glow">
-              🦌
+            <div className="relative w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-500 to-fuchsia-500 grid place-items-center shadow-glow overflow-hidden">
+              <img src="/deer.png" alt="Daily Prompt" className="w-full h-full object-contain" />
             </div>
             <div className="text-left leading-none">
               <div className="font-display font-extrabold text-lg tracking-tight">Daily Prompt</div>

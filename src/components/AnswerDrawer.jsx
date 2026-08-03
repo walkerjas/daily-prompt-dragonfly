@@ -5,6 +5,14 @@ import { typeMeta, timeAgo } from "../lib/format.js";
 
 const PRESETS = ["Best pick! 🔥", "Same! 🙌", "Classic 💯", "Need to try this 👀", "Obsessed 😍"];
 
+function metaLabel(response, tmdb) {
+  const t = typeMeta(response.itemType);
+  const bits = [];
+  if (tmdb?.year) bits.push(tmdb.year);
+  if (tmdb?.genres?.length) bits.push(tmdb.genres.slice(0, 2).join(", "));
+  return `${t.emoji} ${t.label}${bits.length ? " · " + bits.join(" · ") : ""}`;
+}
+
 export default function AnswerDrawer({ response, onClose, sessionId, onReact }) {
   const [comments, setComments] = useState([]);
   const [name, setName] = useState(localStorage.getItem("dpp_name") || "");
@@ -13,17 +21,20 @@ export default function AnswerDrawer({ response, onClose, sessionId, onReact }) 
   const [img, setImg] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const [meta, setMeta] = useState(null);
 
   useEffect(() => {
     if (response) {
       setComments([]);
-      setText(""); setImg(""); setSent(false);
+      setText(""); setImg(""); setSent(false); setMeta(null);
       api.shouts(response.id).then(setComments).catch(() => {});
+      if (response.externalId?.startsWith("tmdb")) {
+        api.metadata(response.externalId).then(setMeta).catch(() => {});
+      }
     }
   }, [response]);
 
   if (!response) return null;
-  const meta = typeMeta(response.itemType);
   const hearted = !!response.hasReacted || (response.reactionCount ?? 0) > 0;
 
   const post = async (msg) => {
@@ -64,20 +75,23 @@ export default function AnswerDrawer({ response, onClose, sessionId, onReact }) 
             <X className="w-5 h-5" />
           </button>
           <div className="absolute bottom-4 left-5 right-5">
-            <div className="chip bg-ink-950/70 border-white/10 mb-2">{meta.emoji} {meta.label}</div>
-            <h2 className="font-display font-extrabold text-2xl text-white leading-tight">{response.itemTitle}</h2>
-            {response.itemSubtitle && <p className="text-sm text-slate-300/90 mt-1">{response.itemSubtitle}</p>}
-            <div className="flex items-center gap-3 mt-2 text-sm text-slate-300">
-              <span className="flex items-center gap-1.5"><Heart className={`w-4 h-4 ${hearted ? "fill-rose-400 text-rose-400" : ""}`} />{response.reactionCount ?? 0}</span>
-              <span className="flex items-center gap-1.5"><MessageCircle className="w-4 h-4" />{response.shoutCount ?? 0}</span>
-              {!response.isAnonymous && <span>by <b className="text-brand-200">{response.personName}</b></span>}
-              {response.isAnonymous && <span>by Anonymous</span>}
-              {response.tmdbUrl && (
-                <a href={response.tmdbUrl} target="_blank" rel="noreferrer" className="ml-auto flex items-center gap-1 text-brand-300 hover:text-brand-200">
-                  TMDB <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              )}
-            </div>
+          <div className="chip bg-ink-950/70 border-white/10 mb-2">{metaLabel(response, meta)}</div>
+          <h2 className="font-display font-extrabold text-2xl text-white leading-tight">{response.itemTitle}</h2>
+          {response.itemSubtitle && <p className="text-sm text-slate-300/90 mt-1">{response.itemSubtitle}</p>}
+          {meta?.overview && (
+            <p className="text-xs text-slate-300/80 mt-2 line-clamp-3 max-w-prose">{meta.overview}</p>
+          )}
+          <div className="flex items-center gap-3 mt-2 text-sm text-slate-300">
+            <span className="flex items-center gap-1.5"><Heart className={`w-4 h-4 ${hearted ? "fill-rose-400 text-rose-400" : ""}`} />{response.reactionCount ?? 0}</span>
+            <span className="flex items-center gap-1.5"><MessageCircle className="w-4 h-4" />{response.shoutCount ?? 0}</span>
+            {!response.isAnonymous && <span>by <b className="text-brand-200">{response.personName}</b></span>}
+            {response.isAnonymous && <span>by Anonymous</span>}
+            {response.tmdbUrl && (
+              <a href={response.tmdbUrl} target="_blank" rel="noreferrer" className="ml-auto flex items-center gap-1 text-brand-300 hover:text-brand-200">
+                TMDB <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
+          </div>
           </div>
         </div>
 

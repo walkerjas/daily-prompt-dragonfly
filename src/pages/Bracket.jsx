@@ -54,11 +54,35 @@ export default function Bracket() {
 
   const entryMap = new Map(active.entries.map((e) => [e.id, e]));
   const roundMatchups = (round) => active.matchups.filter((m) => m.round === round);
+  const totalRounds = active.totalRounds;
+  // Split each round into left/right halves; final round (=== totalRounds) sits center.
+  const leftRounds = [], rightRounds = [], centerRounds = [];
+  for (let round = 1; round <= totalRounds; round++) {
+    const m = roundMatchups(round);
+    if (round === totalRounds) { centerRounds.push({ round, m }); continue; }
+    const half = Math.ceil(m.length / 2);
+    leftRounds.push({ round, m: m.slice(0, half) });
+    rightRounds.push({ round, m: m.slice(half) });
+  }
   const addEntry = async (r) => {
     setBusy(true);
     try { await api.bracket.addEntry(active.id, { title: r.title, subtitle: r.subtitle || null, itemType: r.itemType, artworkUrl: r.artworkUrl }); setEntryQuery(""); setEntryResults([]); await load(); }
     finally { setBusy(false); }
   };
+
+  const renderRound = (block, side) => (
+    <div key={`${side}-${block.round}`} className="w-64 shrink-0">
+      <div className="text-xs uppercase tracking-widest text-slate-500 font-bold mb-3 text-center">
+        {block.round === totalRounds ? "Final" : `Round ${block.round}`}
+      </div>
+      <div className="space-y-3">
+        {block.m.map((mu) => (
+          <Matchup key={mu.id} mu={mu} entryMap={entryMap} onVote={async (entryId) => { await api.bracket.vote(mu.id, sessionId, entryId); load(); }} />
+        ))}
+        {block.m.length === 0 && <div className="card-surface rounded-xl p-4 text-xs text-slate-500 text-center">TBD</div>}
+      </div>
+    </div>
+  );
 
   return (
     <div className="space-y-8 animate-fade-up">
@@ -67,37 +91,42 @@ export default function Bracket() {
           <div className="chip border-gold-400/30 text-gold-200 mb-2"><Trophy className="w-3.5 h-3.5" /> Bracket · Round {active.currentRound}/{active.totalRounds}</div>
           <h1 className="font-display font-extrabold text-3xl">{active.name}</h1>
         </div>
-        <div className="text-sm text-slate-400">Tap a side to vote. Most votes by round close advances.</div>
+        <div className="text-sm text-slate-400">Tap a side to vote. Winners advance inward to the champion.</div>
       </div>
 
       <div className="overflow-x-auto pb-4">
-        <div className="flex gap-5 min-w-max">
-          {Array.from({ length: active.totalRounds }).map((_, idx) => {
-            const round = idx + 1;
-            const m = roundMatchups(round);
-            return (
-              <div key={round} className="w-64 shrink-0">
-                <div className="text-xs uppercase tracking-widest text-slate-500 font-bold mb-3">Round {round}</div>
-                <div className="space-y-3">
-                  {m.map((mu) => (
-                    <Matchup key={mu.id} mu={mu} entryMap={entryMap} onVote={async (entryId) => { await api.bracket.vote(mu.id, sessionId, entryId); load(); }} />
-                  ))}
-                  {m.length === 0 && <div className="card-surface rounded-xl p-4 text-xs text-slate-500">TBD</div>}
-                </div>
+        <div className="flex items-stretch gap-5 min-w-max">
+          {/* left side */}
+          <div className="flex gap-5 items-center">
+            {leftRounds.map((b) => renderRound(b, "L"))}
+          </div>
+          {/* center final */}
+          <div className="flex flex-col items-center justify-center px-2">
+            <div className="text-xs uppercase tracking-widest text-gold-400 font-bold mb-3">🏆 Champion</div>
+            {centerRounds.map((b) => (
+              <div key={`C-${b.round}`} className="w-64">
+                {b.m.map((mu) => (
+                  <Matchup key={mu.id} mu={mu} entryMap={entryMap} center onVote={async (entryId) => { await api.bracket.vote(mu.id, sessionId, entryId); load(); }} />
+                ))}
+                {b.m.length === 0 && <div className="card-surface rounded-xl p-4 text-xs text-slate-500 text-center">TBD</div>}
               </div>
-            );
-          })}
+            ))}
+          </div>
+          {/* right side (reversed so it grows toward center) */}
+          <div className="flex gap-5 items-center">
+            {[...rightRounds].reverse().map((b) => renderRound(b, "R"))}
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-function Matchup({ mu, entryMap, onVote }) {
+function Matchup({ mu, entryMap, onVote, center }) {
   const e1 = mu.entry1_id ? entryMap.get(mu.entry1_id) : null;
   const e2 = mu.entry2_id ? entryMap.get(mu.entry2_id) : null;
   return (
-    <div className="card-surface rounded-2xl p-3 space-y-2">
+    <div className={`card-surface rounded-2xl p-3 space-y-2 ${center ? "ring-1 ring-gold-400/40" : ""}`}>
       <Side entry={e1} votes={mu.votes.entry1} voted={mu.votes.userVote === mu.entry1_id} onClick={() => e1 && onVote(mu.entry1_id)} dim={!!mu.winner_id && mu.winner_id !== mu.entry1_id} winner={mu.winner_id === mu.entry1_id} />
       <div className="text-center text-xs text-slate-500">vs</div>
       <Side entry={e2} votes={mu.votes.entry2} voted={mu.votes.userVote === mu.entry2_id} onClick={() => e2 && onVote(mu.entry2_id)} dim={!!mu.winner_id && mu.winner_id !== mu.entry2_id} winner={mu.winner_id === mu.entry2_id} />

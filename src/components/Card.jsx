@@ -1,11 +1,14 @@
-import { Heart, MessageCircle, ExternalLink } from "lucide-react";
+import { Heart, MessageCircle, Info } from "lucide-react";
 import { typeMeta } from "../lib/format.js";
+import { useEffect, useState } from "react";
+import { api } from "../lib/api.js";
 
 export default function Card({
   response,
   featured = false,
   onOpen,
   onReact,
+  onInfo,
   sessionId,
   compact = false,
 }) {
@@ -15,11 +18,15 @@ export default function Card({
 
   return (
     <div
-      onClick={() => onOpen?.(response)}
+      onClick={(e) => {
+        if (e.target.closest("button")) return;
+        onOpen?.(response);
+      }}
       className={`group relative rounded-3xl overflow-hidden cursor-pointer bg-ink-850 border border-white/[0.07] hover:border-brand-400/50 transition-all duration-300 animate-fade-up hover:shadow-glow ${
         featured ? "col-span-2 row-span-2" : ""
       }`}
     >
+      {/* clean poster — no text overlays on the image */}
       <div className={`relative overflow-hidden bg-ink-900 ${featured ? "aspect-[4/5]" : "aspect-square"}`}>
         {response.artworkUrl ? (
           <img
@@ -31,66 +38,80 @@ export default function Card({
         ) : (
           <div className="w-full h-full grid place-items-center text-6xl">{meta.emoji}</div>
         )}
+      </div>
 
-        {/* gradient scrim */}
-        <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/20 to-transparent opacity-90" />
+      {/* footer: actions on the left, streaming logo on the right */}
+      <div className="bg-ink-850 px-4 pt-3 pb-3.5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1">
+            <button
+              onClick={(e) => { e.stopPropagation(); onReact?.(response); }}
+              className={`flex items-center gap-1.5 text-sm font-bold transition px-2 py-1.5 rounded-lg hover:bg-white/5 ${
+                hearted ? "text-rose-400" : "text-slate-400 hover:text-rose-400"
+              }`}
+              aria-label="Like"
+            >
+              <Heart className={`w-4 h-4 ${reacted ? "fill-rose-400" : ""}`} />
+              {response.reactionCount > 0 ? response.reactionCount : ""}
+            </button>
 
-        {/* type badge */}
-        <div className="absolute top-3 left-3 chip bg-ink-950/70 border-white/10 text-slate-200">
-          <span>{meta.emoji}</span>
-          {meta.label}
+            <button
+              onClick={(e) => { e.stopPropagation(); onOpen?.(response); }}
+              className="flex items-center gap-1.5 text-sm text-slate-400 hover:text-brand-300 transition px-2 py-1.5 rounded-lg hover:bg-white/5"
+              aria-label="Comment"
+            >
+              <MessageCircle className="w-4 h-4" />
+              {response.shoutCount > 0 ? response.shoutCount : ""}
+            </button>
+
+            <button
+              onClick={(e) => { e.stopPropagation(); onInfo?.(response); }}
+              className="w-8 h-8 grid place-items-center rounded-lg text-slate-400 hover:text-brand-300 hover:bg-white/10 transition"
+              aria-label="More info"
+              title="More info"
+            >
+              <Info className="w-4 h-4" />
+            </button>
+          </div>
+
+          <StreamingBadge response={response} />
         </div>
 
-        {/* tmdb link */}
-        {response.tmdbUrl && (
-          <a
-            href={response.tmdbUrl}
-            target="_blank"
-            rel="noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            title="View on TMDB"
-            className="absolute top-3 right-3 w-9 h-9 grid place-items-center rounded-full bg-ink-950/70 border border-white/10 text-slate-300 hover:text-brand-300 hover:border-brand-400/50 transition"
-          >
-            <ExternalLink className="w-4 h-4" />
-          </a>
-        )}
-
-        {/* title block */}
-        <div className="absolute inset-x-0 bottom-0 p-4">
+        {/* title block lives in the footer so the image stays clean */}
+        <div className="mt-2.5">
           <h3 className={`font-bold leading-tight text-white ${featured ? "text-2xl" : "text-base"} line-clamp-2`}>
             {response.itemTitle}
           </h3>
           {response.itemSubtitle && (
             <p className="text-sm text-slate-300/80 mt-1 line-clamp-1">{response.itemSubtitle}</p>
           )}
-          <div className="mt-2 flex items-center gap-2 text-xs text-slate-400">
+          <div className="mt-1.5 flex items-center gap-2 text-xs text-slate-400">
             {!response.isAnonymous && <span className="font-medium text-brand-200">{response.personName}</span>}
             {response.isAnonymous && <span>Anonymous</span>}
           </div>
         </div>
       </div>
+    </div>
+  );
+}
 
-      {/* action bar */}
-      <div className="flex items-center justify-between px-4 py-2.5 bg-ink-850">
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onReact?.(response);
-          }}
-          className={`flex items-center gap-1.5 text-sm font-bold transition ${
-            hearted ? "text-rose-400" : "text-slate-400 hover:text-rose-400"
-          }`}
-        >
-          <Heart className={`w-4 h-4 ${reacted ? "fill-rose-400" : ""}`} />
-          {response.reactionCount > 0 ? response.reactionCount : ""}
-        </button>
-        <div className="flex items-center gap-3 text-slate-400">
-          <span className="flex items-center gap-1.5 text-sm">
-            <MessageCircle className="w-4 h-4" />
-            {response.shoutCount > 0 ? response.shoutCount : ""}
-          </span>
-        </div>
-      </div>
+// Streaming-service logo shown in the footer (right side). Lazily fetched for
+// TMDB-backed titles; renders nothing when there's no streaming data.
+function StreamingBadge({ response }) {
+  const [prov, setProv] = useState(null);
+  useEffect(() => {
+    if (response.externalId?.startsWith("tmdb")) {
+      api.watch(response.externalId).then((d) => setProv(d.stream?.[0] || d.rent?.[0] || d.buy?.[0] || null)).catch(() => {});
+    }
+  }, [response.externalId]);
+  if (!prov) return null;
+  return (
+    <div className="h-8 flex items-center rounded-lg overflow-hidden bg-white/[0.04] border border-white/10 px-1.5 py-0.5" title={prov.name}>
+      {prov.logo ? (
+        <img src={prov.logo} alt={prov.name} className="h-6 w-auto object-contain" />
+      ) : (
+        <span className="text-[10px] font-bold text-slate-200 px-1 leading-none text-center">{prov.name}</span>
+      )}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { Radio, PlusCircle, Sparkles, Flame, Trophy, Search } from "lucide-react
 import { api, getSessionId } from "../lib/api.js";
 import Card from "../components/Card.jsx";
 import AnswerDrawer from "../components/AnswerDrawer.jsx";
+import InfoModal from "../components/InfoModal.jsx";
 
 export default function Board() {
   const navigate = useNavigate();
@@ -11,6 +12,7 @@ export default function Board() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [active, setActive] = useState(null);
+  const [info, setInfo] = useState(null);
   const sessionId = getSessionId();
 
   const load = useCallback(async () => {
@@ -37,6 +39,24 @@ export default function Board() {
 
   const totalResponses = live.reduce((a, s) => a + s.responses.length, 0);
 
+  // Hearted cards go to the front of their section; within that, most hearts first.
+  const sortedLive = live.map((sec) => ({
+    ...sec,
+    responses: [...sec.responses].sort((a, b) => (b.reactionCount ?? 0) - (a.reactionCount ?? 0)),
+  }));
+
+  // The single most-heart card across the whole board becomes the large featured card.
+  let topId = null;
+  let topCount = 0;
+  for (const sec of sortedLive) {
+    for (const r of sec.responses) {
+      const c = r.reactionCount ?? 0;
+      if (c > topCount) { topCount = c; topId = r.id; }
+    }
+  }
+  // Only enlarge it if it actually has hearts (don't blow up a random 0-heart card).
+  if (topCount === 0) topId = null;
+
   if (loading && live.length === 0) {
     return (
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
@@ -50,7 +70,7 @@ export default function Board() {
   if (live.length === 0) {
     return (
       <div className="card-surface rounded-3xl p-12 text-center max-w-2xl mx-auto animate-fade-up">
-        <div className="text-6xl mb-4">🦌</div>
+        <div className="mb-4"><img src="/deer.png" alt="" className="w-20 h-20 object-contain mx-auto" /></div>
         <h1 className="font-display font-extrabold text-3xl mb-2">The board is warming up</h1>
         <p className="text-slate-400 mb-6">No live prompts yet. An admin can launch one from Settings, or drop the first answer yourself.</p>
         <button onClick={() => navigate("/submit")} className="btn-primary mx-auto">Submit an answer</button>
@@ -67,42 +87,22 @@ export default function Board() {
             <Radio className="w-3.5 h-3.5 text-emerald-400 animate-pulse" /> {live.length} prompt{live.length > 1 ? "s" : ""} live
           </div>
           <h1 className="font-display font-extrabold text-4xl tracking-tight">What's everyone into right now?</h1>
-          <p className="text-slate-400 mt-1">Tap any card to open the discussion. Like the ones you love.</p>
+          <p className="text-slate-400 mt-1">Tap any card to comment. Like the ones you love.</p>
         </div>
         <button onClick={() => navigate("/submit")} className="btn-primary">
           <PlusCircle className="w-4 h-4" /> Submit an answer
         </button>
       </div>
 
-      {/* stats strip */}
-      {stats && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {[
-            { icon: Flame, label: "Answers", value: stats.totalResponses, color: "text-rose-300" },
-            { icon: Sparkles, label: "Prompts", value: stats.totalQuestions, color: "text-brand-300" },
-            { icon: Trophy, label: "Music picks", value: stats.musicResponses, color: "text-fuchsia-300" },
-            { icon: Search, label: "Film & TV", value: stats.movieResponses + stats.tvResponses, color: "text-amber-300" },
-          ].map((s) => (
-            <div key={s.label} className="card-surface px-5 py-4 flex items-center gap-3">
-              <s.icon className={`w-7 h-7 ${s.color}`} />
-              <div>
-                <div className="text-2xl font-extrabold leading-none">{s.value}</div>
-                <div className="text-xs text-slate-400 uppercase tracking-wider">{s.label}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
       {/* live sections — FULL WIDTH grids (extended margins) */}
-      {live.map((section, si) => (
+      {sortedLive.map((section, si) => (
         <section key={section.question.id} className="animate-fade-up">
           <div className="flex items-center gap-3 mb-4">
             <div className={`chip ${si === 0 ? "bg-brand-500/20 border-brand-400/40 text-brand-200" : "bg-white/[0.06] text-slate-300"}`}>
               <span className={`w-1.5 h-1.5 rounded-full ${si === 0 ? "bg-brand-400 animate-pulse" : "bg-slate-500"}`} />
               Slot {section.question.liveSlot ?? "–"}
             </div>
-            <h2 className="font-display font-bold text-xl truncate">{section.question.text}</h2>
+            <h2 className="slot-title font-display font-bold text-xl truncate">{section.question.text}</h2>
             <span className="ml-auto text-sm text-slate-500">{section.responses.length} answers</span>
           </div>
 
@@ -116,8 +116,9 @@ export default function Board() {
                 <Card
                   key={r.id}
                   response={r}
-                  featured={si === 0 && i === 0}
+                  featured={r.id === topId}
                   onOpen={setActive}
+                  onInfo={setInfo}
                   onReact={handleReact}
                   sessionId={sessionId}
                 />
@@ -129,6 +130,9 @@ export default function Board() {
 
       {active && (
         <AnswerDrawer response={active} onClose={() => setActive(null)} sessionId={sessionId} onReact={handleReact} />
+      )}
+      {info && (
+        <InfoModal response={info} onClose={() => setInfo(null)} />
       )}
     </div>
   );

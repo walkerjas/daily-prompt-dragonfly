@@ -1,22 +1,31 @@
 import { useEffect, useState } from "react";
-import { Lock, ShieldCheck, Plus, Trash2, Radio, PowerOff, Search, Loader2, Trophy, Eye, EyeOff, Play, RotateCcw, Check } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Lock, ShieldCheck, Plus, Trash2, Radio, PowerOff, Search, Loader2, Trophy, Eye, EyeOff, Play, RotateCcw, Check, ArrowLeft, Pencil, X } from "lucide-react";
 import { api } from "../lib/api.js";
 import { typeMeta } from "../lib/format.js";
 
 export default function Admin() {
-  const [authed, setAuthed] = useState(localStorage.getItem("dpp_admin") === "1");
+  const navigate = useNavigate();
+  // Sign-in required on EVERY visit: clear the persisted flag as soon as the
+  // page mounts so navigating away and back re-prompts for the password.
+  const [authed, setAuthed] = useState(false);
   const [pw, setPw] = useState("");
   const [err, setErr] = useState("");
+
+  useEffect(() => {
+    localStorage.removeItem("dpp_admin");
+  }, []);
 
   if (!authed) {
     return (
       <div className="max-w-md mx-auto card-surface rounded-3xl p-8 animate-fade-up">
         <div className="w-12 h-12 rounded-2xl bg-brand-600/30 grid place-items-center mx-auto mb-4"><Lock className="w-6 h-6 text-brand-300" /></div>
         <h1 className="font-display font-extrabold text-2xl text-center mb-1">Admin access</h1>
-        <p className="text-slate-400 text-center text-sm mb-6">Enter the admin password to manage prompts and the bracket.</p>
+        <p className="text-slate-400 text-center text-sm mb-6">Sign in to manage prompts and the bracket.</p>
         <input type="password" className="input" placeholder="Password" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === "Enter" && doAuth()} />
         {err && <p className="text-rose-400 text-sm mt-2">{err}</p>}
-        <button onClick={doAuth} className="btn-primary w-full mt-4 py-3">Unlock</button>
+        <button onClick={doAuth} className="btn-primary w-full mt-4 py-3">Sign in</button>
+        <button onClick={() => navigate("/")} className="w-full mt-3 text-sm text-slate-400 hover:text-white">← Back to board</button>
       </div>
     );
   }
@@ -29,6 +38,9 @@ export default function Admin() {
   return (
     <div className="space-y-8 animate-fade-up">
       <div className="flex items-center gap-3">
+        <button onClick={() => navigate("/")} className="btn-ghost px-3 py-2" title="Back to board">
+          <ArrowLeft className="w-4 h-4" /> Back
+        </button>
         <ShieldCheck className="w-7 h-7 text-emerald-400" />
         <div>
           <h1 className="font-display font-extrabold text-3xl">Admin console</h1>
@@ -47,6 +59,8 @@ function PromptsPanel() {
   const [text, setText] = useState("");
   const [cat, setCat] = useState("movie");
   const [busy, setBusy] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [editText, setEditText] = useState("");
 
   const load = () => api.questions().then(setQuestions).catch(() => {});
   useEffect(() => { load(); const t = setInterval(load, 5000); return () => clearInterval(t); }, []);
@@ -56,6 +70,15 @@ function PromptsPanel() {
     setBusy(true);
     try { await api.createQuestion(text.trim(), cat); setText(""); load(); }
     finally { setBusy(false); }
+  };
+
+  const saveEdit = async (q) => {
+    if (!editText.trim()) return;
+    setBusy(true);
+    try {
+      await fetch(`/api/questions/${q.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: editText.trim() }) });
+      setEditId(null); setEditText(""); load();
+    } finally { setBusy(false); }
   };
 
   return (
@@ -73,23 +96,64 @@ function PromptsPanel() {
         {questions.map((q) => (
           <div key={q.id} className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/[0.06]">
             <div className="flex-1 min-w-0">
-              <div className="font-semibold truncate">{q.text}</div>
-              <div className="text-xs text-slate-400 flex items-center gap-2">
-                <span className="chip">{typeMeta(q.category).emoji} {typeMeta(q.category).label}</span>
-                <span>{q.responseCount} answers</span>
-              </div>
+              {editId === q.id ? (
+                <div className="flex gap-2">
+                  <input className="input py-1.5" value={editText} onChange={(e) => setEditText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveEdit(q)} autoFocus />
+                  <button onClick={() => saveEdit(q)} className="btn-ghost px-2"><Check className="w-4 h-4" /></button>
+                  <button onClick={() => { setEditId(null); setEditText(""); }} className="btn-ghost px-2"><X className="w-4 h-4" /></button>
+                </div>
+              ) : (
+                <>
+                  <div className="font-semibold truncate">{q.text}</div>
+                  <div className="text-xs text-slate-400 flex items-center gap-2">
+                    <span className="chip">{typeMeta(q.category).emoji} {typeMeta(q.category).label}</span>
+                    <span>{q.responseCount} answers</span>
+                  </div>
+                </>
+              )}
             </div>
             <span className={`chip ${q.isLive ? "bg-emerald-500/20 border-emerald-400/40 text-emerald-200" : "bg-white/[0.05] text-slate-400"}`}>
               {q.isLive ? `Slot ${q.liveSlot}` : "Offline"}
             </span>
             {!q.isLive && <button onClick={() => api.setLive(q.id).then(load)} title="Make live (Slot 1)" className="btn-ghost px-3 py-2"><Radio className="w-4 h-4" /> Go live</button>}
             {q.isLive && <button onClick={() => api.setLiveOff(q.id).then(load)} title="Take offline" className="btn-ghost px-3 py-2"><PowerOff className="w-4 h-4" /> Off</button>}
+            <button onClick={() => { setEditId(q.id); setEditText(q.text); }} title="Edit" className="w-9 h-9 grid place-items-center rounded-lg bg-white/5 hover:bg-white/10"><Pencil className="w-4 h-4" /></button>
             <button onClick={() => api.deleteQuestion(q.id).then(load)} title="Delete" className="w-9 h-9 grid place-items-center rounded-lg bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"><Trash2 className="w-4 h-4" /></button>
           </div>
         ))}
         {questions.length === 0 && <div className="text-slate-500 text-sm py-4">No prompts yet.</div>}
       </div>
+
+      {/* Answers: delete any submission from any prompt */}
+      <div className="mt-6 pt-5 border-t border-white/[0.06]">
+        <h3 className="font-bold text-sm uppercase tracking-wider text-slate-400 mb-3">Answers (delete if needed)</h3>
+        <AnswersManager />
+      </div>
     </section>
+  );
+}
+
+function AnswersManager() {
+  const [responses, setResponses] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const load = () => api.responses().then(setResponses).catch(() => {});
+  useEffect(() => { load(); }, []);
+  return (
+    <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+      {responses.map((r) => (
+        <div key={r.id} className="flex items-center gap-3 p-2 rounded-lg bg-white/[0.02] border border-white/[0.05]">
+          <div className="w-9 h-9 rounded-lg overflow-hidden bg-ink-900 shrink-0">
+            {r.artworkUrl ? <img src={r.artworkUrl} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full grid place-items-center text-sm">{typeMeta(r.itemType).emoji}</div>}
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-sm font-semibold truncate">{r.itemTitle}</div>
+            <div className="text-xs text-slate-400 truncate">{r.isAnonymous ? "Anonymous" : r.personName} · {r.reactionCount} likes</div>
+          </div>
+          <button onClick={async () => { setBusy(true); try { await api.deleteResponse(r.id); load(); } finally { setBusy(false); } }} disabled={busy} title="Delete answer" className="w-8 h-8 grid place-items-center rounded-lg bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"><Trash2 className="w-4 h-4" /></button>
+        </div>
+      ))}
+      {responses.length === 0 && <div className="text-slate-500 text-sm py-2">No answers yet.</div>}
+    </div>
   );
 }
 
@@ -174,7 +238,6 @@ function BracketPanel() {
             </div>
           </div>
 
-          {/* add entries */}
           <div className="glass rounded-2xl p-4">
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
@@ -194,7 +257,6 @@ function BracketPanel() {
             )}
           </div>
 
-          {/* entries grid */}
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
             {entries.map((e) => (
               <div key={e.id} className="relative rounded-xl overflow-hidden border border-white/10 bg-ink-900">
