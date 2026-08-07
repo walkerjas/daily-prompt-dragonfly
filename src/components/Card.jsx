@@ -22,9 +22,10 @@ export default function Card({
         if (e.target.closest("button")) return;
         onOpen?.(response);
       }}
-      className={`group relative rounded-3xl overflow-hidden cursor-pointer bg-ink-850 border border-white/[0.07] hover:border-brand-400/50 transition-all duration-300 animate-fade-up hover:shadow-glow ${
+      className={`df-card group relative overflow-hidden cursor-pointer transition-all duration-[600ms] ease-df ${
         featured ? "col-span-2 row-span-2" : ""
       }`}
+      style={{ background: "var(--dark-grey)" }}
     >
       {/* clean poster — no text overlays on the image */}
       <div className={`relative overflow-hidden bg-ink-900 ${featured ? "aspect-[4/5]" : "aspect-square"}`}>
@@ -41,12 +42,12 @@ export default function Card({
       </div>
 
       {/* footer: actions on the left, streaming logo on the right */}
-      <div className="bg-ink-850 px-4 pt-3 pb-3.5">
+      <div className="px-4 pt-3 pb-3.5" style={{ background: "var(--dark-grey)" }}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1">
             <button
               onClick={(e) => { e.stopPropagation(); onReact?.(response); }}
-              className={`flex items-center gap-1.5 text-sm font-bold transition px-2 py-1.5 rounded-lg hover:bg-white/5 ${
+              className={`flex items-center gap-1.5 text-sm font-bold transition px-2 py-1.5  hover:bg-white/5 ${
                 hearted ? "text-rose-400" : "text-slate-400 hover:text-rose-400"
               }`}
               aria-label="Like"
@@ -57,7 +58,7 @@ export default function Card({
 
             <button
               onClick={(e) => { e.stopPropagation(); onOpen?.(response); }}
-              className="flex items-center gap-1.5 text-sm text-slate-400 hover:text-brand-300 transition px-2 py-1.5 rounded-lg hover:bg-white/5"
+              className="flex items-center gap-1.5 text-sm text-slate-400 hover:text-[color:var(--theme-contrast)] transition px-2 py-1.5  hover:bg-white/5"
               aria-label="Comment"
             >
               <MessageCircle className="w-4 h-4" />
@@ -66,7 +67,7 @@ export default function Card({
 
             <button
               onClick={(e) => { e.stopPropagation(); onInfo?.(response); }}
-              className="w-8 h-8 grid place-items-center rounded-lg text-slate-400 hover:text-brand-300 hover:bg-white/10 transition"
+              className="w-8 h-8 grid place-items-center  text-slate-400 hover:text-[color:var(--theme-contrast)] hover:bg-white/10 transition"
               aria-label="More info"
               title="More info"
             >
@@ -86,7 +87,7 @@ export default function Card({
             <p className="text-sm text-slate-300/80 mt-1 line-clamp-1">{response.itemSubtitle}</p>
           )}
           <div className="mt-1.5 flex items-center gap-2 text-xs text-slate-400">
-            {!response.isAnonymous && <span className="font-medium text-brand-200">{response.personName}</span>}
+            {!response.isAnonymous && <span className="font-medium text-[color:var(--theme-contrast)]">{response.personName}</span>}
             {response.isAnonymous && <span>Anonymous</span>}
           </div>
         </div>
@@ -106,7 +107,7 @@ function StreamingBadge({ response }) {
   }, [response.externalId]);
   if (!prov) return null;
   return (
-    <div className="h-8 flex items-center rounded-lg overflow-hidden bg-white/[0.04] border border-white/10 px-1.5 py-0.5" title={prov.name}>
+    <div className="h-8 flex items-center  overflow-hidden bg-white/[0.04] border border-white/10 px-1.5 py-0.5" title={prov.name}>
       {prov.logo ? (
         <img src={prov.logo} alt={prov.name} className="h-6 w-auto object-contain" />
       ) : (

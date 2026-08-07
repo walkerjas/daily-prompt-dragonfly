@@ -59,9 +59,9 @@ export default function Board() {
 
   if (loading && live.length === 0) {
     return (
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-px" style={{ background: "var(--hairline)" }}>
         {Array.from({ length: 12 }).map((_, i) => (
-          <div key={i} className="card-surface aspect-square shimmer rounded-3xl" />
+          <div key={i} className="aspect-square shimmer" style={{ background: "var(--dark-grey)" }} />
         ))}
       </div>
     );
@@ -69,59 +69,121 @@ export default function Board() {
 
   if (live.length === 0) {
     return (
-      <div className="card-surface rounded-3xl p-12 text-center max-w-2xl mx-auto animate-fade-up">
-        <div className="mb-4"><img src="/deer.png" alt="" className="w-20 h-20 object-contain mx-auto" /></div>
-        <h1 className="font-display font-extrabold text-3xl mb-2">The board is warming up</h1>
-        <p className="text-slate-400 mb-6">No live prompts yet. An admin can launch one from Settings, or drop the first answer yourself.</p>
-        <button onClick={() => navigate("/submit")} className="btn-primary mx-auto">Submit an answer</button>
+      <div className="max-w-2xl py-16">
+        <div className="df-eyebrow mb-6">Standby</div>
+        <h1 className="df-display mb-8">
+          <span className="df-line-mask"><span data-anim="line">The board is</span></span>
+          <span className="df-line-mask"><span data-anim="line" data-anim-delay={0.08} style={{ color: "var(--theme-contrast)" }}>warming up</span></span>
+        </h1>
+        <p className="mb-10 max-w-md leading-relaxed" style={{ color: "#7d7d7d" }} data-anim="up" data-anim-delay={0.2}>
+          No live prompts yet. An admin can launch one from Settings, or drop the first answer yourself.
+        </p>
+        <button onClick={() => navigate("/submit")} className="btn-primary" data-anim="up" data-anim-delay={0.28}>
+          Submit an answer
+        </button>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8">
-      {/* hero */}
-      <div className="flex flex-wrap items-end justify-between gap-4 animate-fade-up">
-        <div>
-          <div className="flex items-center gap-2 chip border-brand-400/30 text-brand-200 mb-3">
-            <Radio className="w-3.5 h-3.5 text-emerald-400 animate-pulse" /> {live.length} prompt{live.length > 1 ? "s" : ""} live
-          </div>
-          <h1 className="font-display font-extrabold text-4xl tracking-tight">What's everyone into right now?</h1>
-          <p className="text-slate-400 mt-1">Tap any card to comment. Like the ones you love.</p>
+    <div className="space-y-24">
+      {/* ---------- HERO: oversized masked-line headline ---------- */}
+      <section className="pt-6 pb-4">
+        <div className="flex items-center gap-3 mb-8" data-anim="up">
+          <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "var(--theme-contrast)" }} />
+          <span className="df-eyebrow">
+            {live.length} Prompt{live.length > 1 ? "s" : ""} Live
+          </span>
+          <span className="df-rule flex-1 max-w-[240px]" />
         </div>
-        <button onClick={() => navigate("/submit")} className="btn-primary">
-          <PlusCircle className="w-4 h-4" /> Submit an answer
-        </button>
-      </div>
 
-      {/* live sections — FULL WIDTH grids (extended margins) */}
+        <h1 className="df-display max-w-[16ch]">
+          {["What's", "everyone", "into"].map((w, i) => (
+            <span key={i} className="df-line-mask">
+              <span data-anim="line" data-anim-delay={i * 0.08}>{w}</span>
+            </span>
+          ))}
+          <span className="df-line-mask">
+            <span data-anim="line" data-anim-delay={0.24} style={{ color: "var(--theme-contrast)" }}>
+              right now?
+            </span>
+          </span>
+        </h1>
+
+        <div className="mt-10 flex flex-wrap items-end justify-between gap-6">
+          <p className="max-w-md text-[15px] leading-relaxed" style={{ color: "#7d7d7d" }} data-anim="up" data-anim-delay={0.3}>
+            Tap any card to comment. Like the ones you love. The most-hearted answer
+            takes the featured slot.
+          </p>
+          <button
+            onClick={() => navigate("/submit")}
+            className="btn-primary"
+            data-anim="up"
+            data-anim-delay={0.36}
+          >
+            Submit an answer
+          </button>
+        </div>
+
+        {stats && (
+          <div className="mt-14 grid grid-cols-2 md:grid-cols-4" style={{ borderTop: "1px solid var(--hairline)" }}>
+            {[
+              ["Answers", totalResponses],
+              ["Prompts live", live.length],
+              ["Hearts", stats.totalReactions ?? "—"],
+              ["Players", stats.totalPeople ?? "—"],
+            ].map(([label, val], i) => (
+              <div
+                key={label}
+                className="py-7 px-1"
+                style={{ borderRight: i < 3 ? "1px solid var(--hairline)" : "none" }}
+                data-anim="up"
+                data-anim-delay={0.1 + i * 0.07}
+              >
+                <div className="font-display text-4xl tracking-[-0.04em]">{val}</div>
+                <div className="df-eyebrow mt-2">{label}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* ---------- live sections ---------- */}
       {sortedLive.map((section, si) => (
-        <section key={section.question.id} className="animate-fade-up">
-          <div className="flex items-center gap-3 mb-4">
-            <div className={`chip ${si === 0 ? "bg-brand-500/20 border-brand-400/40 text-brand-200" : "bg-white/[0.06] text-slate-300"}`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${si === 0 ? "bg-brand-400 animate-pulse" : "bg-slate-500"}`} />
-              Slot {section.question.liveSlot ?? "–"}
-            </div>
-            <h2 className="slot-title font-display font-bold text-xl truncate">{section.question.text}</h2>
-            <span className="ml-auto text-sm text-slate-500">{section.responses.length} answers</span>
+        <section key={section.question.id}>
+          <div className="flex items-baseline gap-5 mb-8" data-anim="up">
+            <span className="font-mono text-[11px] tracking-[0.2em]" style={{ color: "var(--theme-contrast)" }}>
+              {String(si + 1).padStart(2, "0")}
+            </span>
+            <h2 className="slot-title font-display text-2xl md:text-3xl tracking-[-0.035em] truncate">
+              {section.question.text}
+            </h2>
+            <span className="df-rule flex-1 hidden sm:block" />
+            <span className="font-mono text-[10px] uppercase tracking-[0.2em] shrink-0" style={{ color: "#7d7d7d" }}>
+              {section.responses.length} answers
+            </span>
           </div>
 
           {section.responses.length === 0 ? (
-            <div className="card-surface rounded-3xl py-16 text-center text-slate-400">
-              No answers yet — be the first. <button onClick={() => navigate("/submit")} className="text-brand-300 underline ml-1">Submit one</button>
+            <div className="card-surface py-20 text-center" style={{ color: "#7d7d7d" }} data-anim="up">
+              No answers yet — be the first.
+              <button onClick={() => navigate("/submit")} className="df-link ml-2" style={{ color: "var(--theme-contrast)" }}>
+                Submit one
+              </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-px" style={{ background: "var(--hairline)" }}>
               {section.responses.map((r, i) => (
-                <Card
-                  key={r.id}
-                  response={r}
-                  featured={r.id === topId}
-                  onOpen={setActive}
-                  onInfo={setInfo}
-                  onReact={handleReact}
-                  sessionId={sessionId}
-                />
+                <div key={r.id} data-anim="scale" data-anim-delay={Math.min(i * 0.03, 0.4)}>
+                  <Card
+                    response={r}
+                    featured={r.id === topId}
+                    onOpen={setActive}
+                    onInfo={setInfo}
+                    onReact={handleReact}
+                    sessionId={sessionId}
+                  />
+                </div>
               ))}
             </div>
           )}
