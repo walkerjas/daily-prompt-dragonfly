@@ -176,23 +176,6 @@ body {
   }
   .df-card:hover::after { border-color: var(--theme-contrast); }
 
-  /* Hero emblem fallback (no WebGL): the accent-tinted mask drifts vertically
-     and breathes, mimicking dragonfly's per-column matrix scroll so the hero is
-     never a dead static square. Transform-based so the mask actually travels. */
-  .df-emblem-fallback {
-    animation: df-emblem-scroll 9s ease-in-out infinite;
-    image-rendering: pixelated;
-    will-change: transform, opacity;
-  }
-  @keyframes df-emblem-scroll {
-    0%   { transform: translateY(3%)  scale(1.0);  opacity: 0.9; }
-    50%  { transform: translateY(-3%) scale(1.03); opacity: 1; }
-    100% { transform: translateY(3%)  scale(1.0);  opacity: 0.9; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .df-emblem-fallback { animation: none; }
-  }
-
   /* Oversized display heading, dragonfly's signature */
   .df-display {
     @apply font-display font-medium;
