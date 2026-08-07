@@ -189,14 +189,12 @@ export default function App({ children }) {
         {children}
       </main>
 
-      {/* ---------- Footer ---------- */}
-      <footer className="relative z-10 mt-16" style={{ borderTop: "1px solid var(--hairline)" }}>
-        <div className="mx-auto max-w-[1700px] px-5 lg:px-10 py-10 flex flex-col md:flex-row gap-6 md:items-end justify-between">
-          <div>
-            <div className="df-display" style={{ fontSize: "clamp(1.75rem,4vw,3.25rem)" }}>
-              Daily<span style={{ color: "var(--theme-contrast)" }}>/</span>Prompt
-            </div>
-          </div>
+      {/* ---------- Footer (consistent across all pages) ---------- */}
+      <footer className="relative z-10 shrink-0" style={{ borderTop: "1px solid var(--hairline)" }}>
+        <div className="mx-auto max-w-[1700px] px-5 lg:px-10 h-14 flex items-center">
+          <span className="font-display text-[17px] font-medium tracking-[-0.03em]">
+            Daily<span style={{ color: "var(--theme-contrast)" }}>/</span>Prompt
+          </span>
         </div>
       </footer>
     </div>
