@@ -193,15 +193,10 @@ export default function App({ children }) {
       <footer className="relative z-10 mt-16" style={{ borderTop: "1px solid var(--hairline)" }}>
         <div className="mx-auto max-w-[1700px] px-5 lg:px-10 py-10 flex flex-col md:flex-row gap-6 md:items-end justify-between">
           <div>
-            <div className="df-eyebrow mb-3">Demo build</div>
             <div className="df-display" style={{ fontSize: "clamp(1.75rem,4vw,3.25rem)" }}>
               Daily<span style={{ color: "var(--theme-contrast)" }}>/</span>Prompt
             </div>
           </div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] max-w-xs leading-relaxed" style={{ color: "#7d7d7d" }}>
-            Styling &amp; motion demo — dragonfly.xyz design language.
-            <br />Not the production site.
-          </p>
         </div>
       </footer>
     </div>
