@@ -53,7 +53,21 @@ export default function Board() {
     let t;
     const start = () => { t = setInterval(() => { if (mountedRef.current) load(); }, 8000); };
     const id = setTimeout(start, 8000);
-    return () => { mountedRef.current = false; clearTimeout(id); clearInterval(t); };
+    // Self-heal if the board was shown after a submit's navigate() and the
+    // initial load hit a transient (e.g. DB still locking right after a write).
+    // Re-fetch the moment the tab becomes visible or regains focus, so a
+    // "blank until I refresh" situation clears itself without a manual reload.
+    const onVisible = () => { if (document.visibilityState === "visible" && mountedRef.current) load(); };
+    const onFocus = () => { if (mountedRef.current) load(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onFocus);
+    return () => {
+      mountedRef.current = false;
+      clearTimeout(id);
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onFocus);
+    };
   }, [load]);
 
   const handleReact = async (resp) => {

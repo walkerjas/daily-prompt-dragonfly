@@ -52,7 +52,10 @@ body {
   color: var(--theme-fg);
   /* dragonfly is FLAT black — no radial gradient wash */
   background-image: none;
-  overflow-x: hidden;
+  /* `clip` (not `hidden`) avoids creating a scroll container, so the
+     document scrolls normally and Lenis can drive the wheel. `hidden`
+     would force overflow-y:auto and trap vertical scroll in <body>. */
+  overflow-x: clip;
 }
 
 /* Faint grid, the way dragonfly underlays its sections */
