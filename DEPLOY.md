@@ -1,56 +1,47 @@
-# Daily Prompt Premium — Deploy Notes
+# Daily Prompt — Dragonfly Production Deployment
 
-Self-hosted "favorite thing" voting board. Node + Express + better-sqlite3 backend,
-React (Vite) SPA frontend. TMDB powers poster art, metadata, and where-to-watch.
+Live site: **https://daily-prompt.app** (Cloudflare tunnel → `:4000` → this service).
 
-## Access URLs (this tower)
-- App (UI + API): `http://100.122.128.43:4000`
-- Forgejo repo: `http://100.122.128.43:3000/mcqueen/daily-prompt-premium-v2`
-- Admin: open the app → "Settings & Admin" (top-right) → sign in with password `spinenadm`
-  (re-auth required on every visit by design).
+## What runs
+- `daily-prompt-prod.service` (systemd user service) starts the Node/Express server in
+  `/home/mcqueen/daily-prompt-prod/server`, serving the built `dist/` and the **real
+  production data** at `/home/mcqueen/daily-prompt-premium/data`.
+- Port `4000`. Public hostname `daily-prompt.app` reaches it via the existing
+  `coffee-cloudflare` tunnel (no tunnel config change was needed).
 
-## Persistent paths (do NOT delete)
-- App root: `/home/mcqueen/daily-prompt-premium`
-- Runtime data (sqlite DB + uploaded images): `/home/mcqueen/daily-prompt-premium/data`
-  - `data/daily-prompt.db` — the database
-  - `data/uploads/` — images attached to comments (shouts)
-- TMDB / provider API keys are NOT in this repo — they are sourced at launch from
-  `/home/mcqueen/coffee-talk-host/secrets.env` (vars: `VITE_TMDB_API_KEY`, etc.).
-  Keep that file in place or the app runs without poster art / where-to-watch.
+## Source of truth
+- Code lives in Forgejo: `mcqueen/daily-prompt-dragonfly` (branch `master`).
+- This deploy dir is a built copy of that repo + `node_modules`. It is NOT a git repo.
+  To redeploy: `git clone` the Forgejo repo, `npm ci`, `npm run build`, copy `server/`,
+  `dist/`, `node_modules/` into `/home/mcqueen/daily-prompt-prod/`, restart the service.
 
-## Run
+## Environment (set in the unit file)
+- `PORT=4000`
+- `ADMIN_PASSWORD=spinenadm`
+- `DATA_DIR=/home/mcqueen/daily-prompt-premium/data`  (real prod DB + uploads)
+- TMDB/provider keys are sourced from `/home/mcqueen/coffee-talk-host/secrets.env`
+  via `ExecStartPre` (sets `VITE_TMDB_API_KEY` / `TMDB_API_KEY`).
+
+## Operations
 ```bash
-cd /home/mcqueen/daily-prompt-premium/server
-# source the keys, then start:
-set -a; [ -f /home/mcqueen/coffee-talk-host/secrets.env ] && . /home/mcqueen/coffee-talk-host/secrets.env; set +a
-ADMIN_PASSWORD=spinenadm PORT=4000 DATA_DIR=/home/mcqueen/daily-prompt-premium/data node index.js
+# status / logs
+systemctl --user status daily-prompt-prod.service
+journalctl --user -u daily-prompt-prod.service -f
+
+# restart after a rebuild
+systemctl --user restart daily-prompt-prod.service
+
+# rollback to the previous premium app
+systemctl --user stop daily-prompt-prod.service
+systemctl --user start daily-prompt-premium.service   # backed-up unit
+# (then repoint tunnel if premium was on a different port — not needed here, both use :4000)
 ```
-The server binds `0.0.0.0:4000` and serves both the API and the built SPA from `dist/`.
+The previous `daily-prompt-premium.service` unit is preserved at
+`/home/mcqueen/.config/systemd/user/daily-prompt-premium.service.bak` for rollback.
 
-## Rebuild (after frontend changes)
-```bash
-cd /home/mcqueen/daily-prompt-premium
-npm install
-npm run build          # emits dist/ (served statically by the server)
-```
-
-## Verify (smoke test)
-```bash
-curl -sS -o /dev/null -w "live  %{http_code}\n" http://localhost:4000/api/questions/live
-curl -sS -o /dev/null -w "watch %{http_code}\n" http://localhost:4000/api/watch/tmdb-movie-693134
-curl -sS -o /dev/null -w "favic %{http_code}\n" http://localhost:4000/deer.png
-```
-All three should return `200`.
-
-## Features
-- Hearted cards float to the front; the most-heart card is the large featured card.
-- Card: clean poster, title in footer; action row = Like | Comment | Info.
-- Streaming-service logo shown in the card footer (TMDB watch/providers).
-- Info (ⓘ) modal shows overview + where-to-watch on-site; only external exit is the TMDB link.
-- Comments (shouts) support images (uploaded to `/uploads`, served at `/uploads/...`).
-- Animated gradient shine on the live slot prompt title (respects reduced-motion).
-- Deer PNG logo in header + empty state, used as the favicon (`public/deer.png`).
-
-## Restore point
-- Tag `baseline` = the polished rebuild before the feature work in this session.
-  `git checkout baseline` to roll back; current work is on `master`.
+## Notes / decisions
+- The dragonfly server sets **no Content-Security-Policy** (the old premium server did).
+  If a strict CSP is wanted later, add one to `server/index.js` — the build is CSP-clean
+  (Vite emits external JS/CSS, no inline scripts), so `script-src 'self'` would be safe.
+- The dragonfly DB schema is identical to premium; sharing the prod `DATA_DIR` is safe.
+- `node_modules/`, `dist/`, and `data/` are gitignored in the Forgejo repo (source only).
