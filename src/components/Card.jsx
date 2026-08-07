@@ -11,6 +11,7 @@ export default function Card({
   onInfo,
   sessionId,
   compact = false,
+  noHearts = false,
 }) {
   const meta = typeMeta(response.itemType);
   const reacted = !!response.hasReacted;
@@ -65,6 +66,7 @@ export default function Card({
                 hearted ? "text-rose-400" : "text-slate-400 hover:text-rose-400"
               }`}
               aria-label="Like"
+              style={noHearts ? { display: "none" } : undefined}
             >
               <Heart className={`w-4 h-4 ${reacted ? "fill-rose-400" : ""}`} />
               {response.reactionCount > 0 ? response.reactionCount : ""}

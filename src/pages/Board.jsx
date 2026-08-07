@@ -17,20 +17,23 @@ export default function Board() {
   const [info, setInfo] = useState(null);
   const sessionId = getSessionId();
 
-  const load = useCallback(async (retryOnFail = true) => {
+  const load = useCallback(async (attempt = 1) => {
     try {
-      const [l, s] = await Promise.all([api.live(), api.stats()]);
+      // `live` is the critical data — load it on its own so a failure here is
+      // the only thing that can blank the board.
+      const l = await api.live();
       setLive(Array.isArray(l) ? l : []);
-      setStats(s);
       setLoadError(false);
+      // `stats` is just the 4 summary tiles — NON-critical. If it fails, keep
+      // the board populated and the prior stats (or null); never blank the
+      // board over a stats hiccup.
+      try { setStats(await api.stats()); } catch { /* keep prior / null */ }
     } catch (e) {
-      // Don't blank the board on a single transient failure — surface it and
-      // allow a retry. This is what caused "blank after submit, refresh fixes".
+      // Surface the failure and auto-retry with a short backoff so a transient
+      // blip (e.g. right after a submit's navigate) recovers on its own —
+      // this is what used to require a manual refresh.
       setLoadError(true);
-      if (retryOnFail) {
-        // one automatic retry after a beat, in case it was a mount-time race
-        setTimeout(() => load(false), 600);
-      }
+      if (attempt <= 3) setTimeout(() => load(attempt + 1), attempt * 700);
     }
     finally { setLoading(false); }
   }, []);

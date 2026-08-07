@@ -33,7 +33,7 @@ export default function Leaderboard() {
         </div>
         {byReact.length === 0 ? <Empty /> : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4">
-            {byReact.map((r, i) => <Card key={r.id} response={r} />)}
+            {byReact.map((r, i) => <Card key={r.id} response={r} noHearts />)}
           </div>
         )}
       </section>
@@ -45,7 +45,7 @@ export default function Leaderboard() {
         </div>
         {byShout.length === 0 ? <Empty /> : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4">
-            {byShout.map((r) => <Card key={r.id} response={r} />)}
+            {byShout.map((r) => <Card key={r.id} response={r} noHearts />)}
           </div>
         )}
       </section>
