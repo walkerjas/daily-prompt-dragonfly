@@ -1,17 +1,24 @@
 import { useEffect, useRef } from "react";
 
 /**
- * HeroEmblem — dragonfly.xyz-style WebGL hero piece.
+ * HeroEmblem — dragonfly.xyz-style WebGL hero piece (faithful port of their
+ * site-pre-footer shader, adapted to our white-on-transparent emblem mask).
  *
- * A Three.js plane running a fragment shader that:
- *   - quantises UVs into chunky pixels (the "pixelated" look)
- *   - pushes the pixel grid around with flowing noise so the emblem
- *     ripples and reforms rather than sitting still
- *   - tints everything in the page's current --theme-contrast accent
- *   - drifts subtly toward the cursor
+ * Motion model, taken from their real fragment shader:
+ *   1. STABLE pixel grid   — UVs are quantised into chunky, non-moving cells.
+ *   2. PER-COLUMN SCROLL   — each column drifts vertically at its own speed
+ *                            (abs(random(column))), wrapping. This is their
+ *                            "matrix" motion and the signature look.
+ *   3. EDGE DETECTION       — a rim is drawn where the mask gradient is steep,
+ *                            brightened toward white.
+ *   4. CURSOR GLOW          — a light follows the pointer (their mouse-trail,
+ *                            approximated without a ping-pong trail texture).
+ *   5. REVEAL               — columns rise into place on load, then settle.
  *
- * SAFETY: if WebGL is unavailable or anything throws, the component
- * renders a static <img> fallback instead of a dead black box.
+ * Everything is tinted in the page's current --theme-contrast accent.
+ *
+ * SAFETY: if WebGL is unavailable or anything throws, the component renders a
+ * static CSS-mask fallback instead of a dead black box.
  */
 export default function HeroEmblem({
   src = "/hero-emblem.png",
@@ -35,7 +42,6 @@ export default function HeroEmblem({
       try {
         const THREE = await import("three");
 
-        // Bail cleanly if the browser can't do WebGL at all.
         const probe = document.createElement("canvas");
         const gl =
           probe.getContext("webgl2") ||
@@ -75,11 +81,13 @@ export default function HeroEmblem({
         const uniforms = {
           uTex: { value: tex },
           uTime: { value: 0 },
-          uMouse: { value: new THREE.Vector2(0, 0) },
+          uMouse: { value: new THREE.Vector2(0.5, 0.5) },
           uAccent: { value: new THREE.Vector3(c.r, c.g, c.b) },
           uRes: { value: new THREE.Vector2(w, h) },
           uAspect: { value: 405 / 304 },
           uReveal: { value: 0 },
+          uGranularity: { value: 13.0 }, // px per pixel-cell; lower = chunkier
+          uScroll: { value: 0.05 }, // master column-scroll speed
         };
 
         const material = new THREE.ShaderMaterial({
@@ -97,70 +105,70 @@ export default function HeroEmblem({
             varying vec2 vUv;
             uniform sampler2D uTex;
             uniform float uTime;
-            uniform vec2  uMouse;
+            uniform vec2  uMouse;     // 0..1 screen space
             uniform vec3  uAccent;
             uniform vec2  uRes;
-            uniform float uAspect;
+            uniform float uAspect;    // texture w/h
             uniform float uReveal;
+            uniform float uGranularity;
+            uniform float uScroll;
 
-            // cheap value noise
-            float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-            float noise(vec2 p){
-              vec2 i = floor(p), f = fract(p);
-              vec2 u = f * f * (3.0 - 2.0 * f);
-              return mix(mix(hash(i), hash(i + vec2(1,0)), u.x),
-                         mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), u.x), u.y);
-            }
+            float hash(float n){ return fract(sin(n) * 43758.5453); }
 
             void main() {
-              // contain the texture in the viewport, preserving its aspect
-              float viewAspect = uRes.x / uRes.y;
-              vec2 uv = vUv - 0.5;
-              if (viewAspect > uAspect) uv.x *= viewAspect / uAspect;
-              else                      uv.y *= uAspect / viewAspect;
-              uv += 0.5;
+              vec2 screenUV = vUv;
 
-              // --- chunky pixel grid (the dragonfly "pixelated" signature) ---
-              // grid gets finer as the reveal completes
-              float cells = mix(60.0, 165.0, uReveal);
-              vec2 grid = vec2(cells, cells / uAspect);
+              // -------- STABLE PIXEL GRID (dragonfly signature) --------
+              vec2 division = uRes / uGranularity;
+              vec2 d = 1.0 / division;
+              vec2 cell = d * (floor(screenUV / d) + 0.5);
 
-              // flowing displacement so the pixel blocks churn
-              float n = noise(floor(uv * grid) * 0.28 + uTime * 0.22);
-              float n2 = noise(floor(uv * grid) * 0.16 - uTime * 0.14);
-              vec2 push = vec2(n - 0.5, n2 - 0.5) * 0.022 * (1.0 - uReveal * 0.6);
+              // -------- PER-COLUMN MATRIX SCROLL --------
+              float colNoise = hash(floor(cell.x * division.x));
+              vec2 sampleUV = cell;
+              // entrance: columns rise into place, then settle
+              sampleUV.y += (1.0 - uReveal) * (0.6 + colNoise * 0.8);
+              // continuous drift, each column its own speed, wrapping
+              sampleUV.y += uTime * uScroll * (0.4 + abs(colNoise));
+              sampleUV.y = fract(sampleUV.y);
 
-              // cursor parallax
-              push += uMouse * 0.014;
+              // -------- MEDIA MAPPING (contain) --------
+              vec2 finalUV = sampleUV;
+              vec2 centered = finalUV - 0.5;
+              float ratio = (uRes.x / uRes.y) / uAspect;
+              if (ratio > 1.0) centered.y /= ratio; else centered.x *= ratio;
+              finalUV = centered + 0.5;
 
-              vec2 quv = (floor((uv + push) * grid) + 0.5) / grid;
-
-              if (quv.x < 0.0 || quv.x > 1.0 || quv.y < 0.0 || quv.y > 1.0) {
+              if (finalUV.x < 0.0 || finalUV.x > 1.0 ||
+                  finalUV.y < 0.0 || finalUV.y > 1.0) {
                 gl_FragColor = vec4(0.0);
                 return;
               }
 
-              vec4 t = texture2D(uTex, quv);
+              vec4 t = texture2D(uTex, finalUV);
+              float m = t.a;
 
-              // per-cell flicker: some blocks lag behind the reveal
-              float cellRand = hash(floor((uv + push) * grid));
-              float appear = smoothstep(cellRand * 0.85, cellRand * 0.85 + 0.25, uReveal);
+              // -------- EDGE DETECTION (rim highlight) --------
+              float texel = 1.0 / 256.0;
+              float l  = texture2D(uTex, finalUV + vec2(-texel, 0.0)).a;
+              float r  = texture2D(uTex, finalUV + vec2( texel, 0.0)).a;
+              float u  = texture2D(uTex, finalUV + vec2(0.0,  texel)).a;
+              float dn = texture2D(uTex, finalUV + vec2(0.0, -texel)).a;
+              float edge = length(vec2(r - l, u - dn));
+              edge = smoothstep(0.02, 0.30, edge);
 
-              // alpha from the texture mask
-              float a = t.a * appear;
+              // -------- CURSOR GLOW --------
+              float md = distance(vUv, uMouse);
+              float glow = smoothstep(0.18, 0.0, md);
 
-              // two-tone: accent core, hot white highlights on the busiest cells
-              float hi = smoothstep(0.55, 0.95, t.a) * (0.35 + 0.65 * n);
-              vec3 col = mix(uAccent, vec3(1.0), hi * 0.55);
+              // -------- COLOUR --------
+              vec3 col = mix(uAccent, vec3(1.0), edge * 0.7 + glow * 0.5);
 
-              // subtle scanline breathing
-              float breathe = 0.85 + 0.15 * sin(uTime * 1.6 + quv.y * 9.0);
-              col *= breathe;
+              float a = m;
+              a *= smoothstep(0.0, 0.25, uReveal); // entrance fade
+              if (a < 0.08) discard;               // sparse, graphic look
 
-              // drop the faintest cells entirely -> sparse, graphic look
-              if (a < 0.12) discard;
-
-              gl_FragColor = vec4(col, a * 0.95);
+              gl_FragColor = vec4(col, a);
             }
           `,
         });
@@ -168,12 +176,12 @@ export default function HeroEmblem({
         mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
         scene.add(mesh);
 
-        // pointer parallax
+        // pointer parallax + glow position
         const onMove = (e) => {
           const r = mount.getBoundingClientRect();
           uniforms.uMouse.value.set(
-            ((e.clientX - r.left) / r.width - 0.5) * 2,
-            -((e.clientY - r.top) / r.height - 0.5) * 2
+            (e.clientX - r.left) / r.width,
+            1.0 - (e.clientY - r.top) / r.height
           );
         };
         window.addEventListener("pointermove", onMove, { passive: true });
@@ -201,7 +209,6 @@ export default function HeroEmblem({
           if (disposed) return;
           const t = (performance.now() - t0) / 1000;
           uniforms.uTime.value = reduced ? 0 : t;
-          // 1.4s reveal, then hold
           uniforms.uReveal.value = reduced ? 1 : Math.min(1, t / 1.4);
           renderer.render(scene, camera);
           raf = requestAnimationFrame(loop);
@@ -252,6 +259,11 @@ export default function HeroEmblem({
           maskPosition: "center",
           WebkitMaskSize: "contain",
           maskSize: "contain",
+          WebkitMaskImage: `url(${fallbackSrc})`,
+          // give the mask vertical room so the scroll animation travels
+          backgroundSize: "contain",
+          backgroundRepeat: "no-repeat",
+          backgroundPosition: "center",
         }}
       />
     </div>
