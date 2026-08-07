@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Radio, PlusCircle, Sparkles, Flame, Trophy, Search } from "lucide-react";
 import { api, getSessionId } from "../lib/api.js";
@@ -17,29 +17,44 @@ export default function Board() {
   const [info, setInfo] = useState(null);
   const [infoAnchor, setInfoAnchor] = useState(null);
   const sessionId = getSessionId();
+  const mountedRef = useRef(true);
 
-  const load = useCallback(async (attempt = 1) => {
-    try {
-      // `live` is the critical data — load it on its own so a failure here is
-      // the only thing that can blank the board.
-      const l = await api.live();
-      setLive(Array.isArray(l) ? l : []);
-      setLoadError(false);
-      // `stats` is just the 4 summary tiles — NON-critical. If it fails, keep
-      // the board populated and the prior stats (or null); never blank the
-      // board over a stats hiccup.
-      try { setStats(await api.stats()); } catch { /* keep prior / null */ }
-    } catch (e) {
-      // Surface the failure and auto-retry with a short backoff so a transient
-      // blip (e.g. right after a submit's navigate) recovers on its own —
-      // this is what used to require a manual refresh.
-      setLoadError(true);
-      if (attempt <= 3) setTimeout(() => load(attempt + 1), attempt * 700);
+  // Reload the board. Retries the live fetch with backoff and only surfaces the
+  // error UI if ALL attempts fail — a single transient blip (e.g. right after a
+  // submit's navigate, or StrictMode's double mount) must NOT flash
+  // "Couldn't load the board". `stats` is non-critical and never errors the UI.
+  const load = useCallback(async () => {
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      try {
+        const l = await api.live();
+        setLive(Array.isArray(l) ? l : []);
+        setLoadError(false);
+        setLoading(false);
+        try { setStats(await api.stats()); } catch { /* non-critical */ }
+        return;
+      } catch {
+        if (attempt < 4 && mountedRef.current) {
+          await new Promise((r) => setTimeout(r, attempt * 700));
+          continue;
+        }
+        if (mountedRef.current) setLoadError(true);
+        setLoading(false);
+        return;
+      }
     }
-    finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { load(); const t = setInterval(load, 8000); return () => clearInterval(t); }, [load]);
+  useEffect(() => {
+    mountedRef.current = true;
+    load();
+    // Poll for changes, but keep the board visible between polls — never blank
+    // it on a transient. We set the interval AFTER the first load so the
+    // StrictMode double-mount can't stack two intervals.
+    let t;
+    const start = () => { t = setInterval(() => { if (mountedRef.current) load(); }, 8000); };
+    const id = setTimeout(start, 8000);
+    return () => { mountedRef.current = false; clearTimeout(id); clearInterval(t); };
+  }, [load]);
 
   const handleReact = async (resp) => {
     setLive((prev) => prev.map((sec) => ({
