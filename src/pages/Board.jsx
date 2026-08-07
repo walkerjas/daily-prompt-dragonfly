@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Radio, PlusCircle, Sparkles, Flame, Trophy, Search } from "lucide-react";
 import { api, getSessionId } from "../lib/api.js";
 import Card from "../components/Card.jsx";
+import HeroWeave from "../components/HeroWeave.jsx";
 import AnswerDrawer from "../components/AnswerDrawer.jsx";
 import InfoModal from "../components/InfoModal.jsx";
 
@@ -109,18 +110,23 @@ export default function Board() {
           <span className="df-rule flex-1 max-w-[240px]" />
         </div>
 
-        <h1 className="df-display max-w-[16ch]">
-          {["What's", "everyone", "into"].map((w, i) => (
-            <span key={i} className="df-line-mask">
-              <span data-anim="line" data-anim-delay={i * 0.08}>{w}</span>
+        {/* headline + generative WebGL weave in the free space to the right */}
+        <div className="flex items-center gap-10">
+          <h1 className="df-display max-w-[16ch] shrink-0">
+            {["What's", "everyone", "into"].map((w, i) => (
+              <span key={i} className="df-line-mask">
+                <span data-anim="line" data-anim-delay={i * 0.08}>{w}</span>
+              </span>
+            ))}
+            <span className="df-line-mask">
+              <span data-anim="line" data-anim-delay={0.24} style={{ color: "var(--theme-contrast)" }}>
+                right now?
+              </span>
             </span>
-          ))}
-          <span className="df-line-mask">
-            <span data-anim="line" data-anim-delay={0.24} style={{ color: "var(--theme-contrast)" }}>
-              right now?
-            </span>
-          </span>
-        </h1>
+          </h1>
+
+          <HeroWeave className="hidden lg:block flex-1 self-stretch min-h-[340px] max-w-[560px]" />
+        </div>
 
         <div className="mt-10 flex flex-wrap items-end justify-between gap-6">
           <p className="max-w-md text-[15px] leading-relaxed" style={{ color: "#7d7d7d" }} data-anim="up" data-anim-delay={0.3}>
