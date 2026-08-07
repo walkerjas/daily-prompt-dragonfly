@@ -117,7 +117,7 @@ export default function Submit() {
         <div className="flex gap-2 mt-2 mb-3">
           <select value={type} onChange={(e) => setType(e.target.value)} className="input w-40 shrink-0">
             {["movie","tv","music","book","audiobook","comic","game","sport","food","podcast","concert"].map((t) => (
-              <option key={t} value={t}>{typeMeta(t).emoji} {typeMeta(t).label}</option>
+              <option key={t} value={t}>{typeMeta(t).label}</option>
             ))}
           </select>
           <div className="relative flex-1">
