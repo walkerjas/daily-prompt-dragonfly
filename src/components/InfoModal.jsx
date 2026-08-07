@@ -46,13 +46,14 @@ export default function InfoModal({ response, onClose }) {
       <div className="absolute inset-0 bg-ink-950/80 backdrop-blur-sm animate-fade-up" onClick={onClose} />
       <aside className="relative w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-3xl bg-ink-900 border border-white/10 shadow-2xl animate-scale-in">
         {/* hero */}
-        <div className="relative h-52 shrink-0 overflow-hidden bg-ink-850">
+        {/* REVERT: h-52 + object-cover */}
+        <div className="relative h-[19rem] shrink-0 overflow-hidden" style={{ background: "#080808" }}>
           {response.artworkUrl ? (
-            <img src={response.artworkUrl} alt={response.itemTitle} className="w-full h-full object-cover" />
+            <img src={response.artworkUrl} alt={response.itemTitle} className="w-full h-full object-contain" />
           ) : (
             <div className="w-full h-full grid place-items-center text-7xl">{t.emoji}</div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-ink-900/40 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-ink-900 to-transparent pointer-events-none" />
           <button onClick={onClose} className="absolute top-4 right-4 w-10 h-10 grid place-items-center rounded-full bg-ink-950/70 border border-white/10 text-slate-200 hover:text-white transition">
             <X className="w-5 h-5" />
           </button>

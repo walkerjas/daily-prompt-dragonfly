@@ -27,14 +27,17 @@ export default function Card({
       }`}
       style={{ background: "var(--dark-grey)" }}
     >
-      {/* clean poster — no text overlays on the image */}
-      <div className={`relative overflow-hidden bg-ink-900 ${featured ? "aspect-[4/5]" : "aspect-square"}`}>
+      {/* clean poster — no text overlays on the image.
+          TMDB/Steam artwork is 2:3 portrait, so the frame is 2:3 and the image
+          is object-contain: nothing gets cropped off.
+          REVERT: featured "aspect-[4/5]" / normal "aspect-square" + object-cover. */}
+      <div className={`relative overflow-hidden ${featured ? "aspect-[2/3]" : "aspect-[2/3]"}`} style={{ background: "#080808" }}>
         {response.artworkUrl ? (
           <img
             src={response.artworkUrl}
             alt={response.itemTitle}
             loading="lazy"
-            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.07]"
+            className="w-full h-full object-contain transition-transform duration-700 group-hover:scale-[1.04]"
           />
         ) : (
           <div className="w-full h-full grid place-items-center text-6xl">{meta.emoji}</div>

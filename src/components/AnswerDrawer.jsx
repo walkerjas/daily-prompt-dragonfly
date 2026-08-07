@@ -64,13 +64,14 @@ export default function AnswerDrawer({ response, onClose, sessionId, onReact }) 
       <div className="absolute inset-0 bg-ink-950/70 backdrop-blur-sm animate-fade-up" onClick={onClose} />
       <aside className="relative w-full max-w-[560px] h-full bg-ink-900 border-l border-white/10 shadow-2xl flex flex-col animate-scale-in">
         {/* artwork banner */}
-        <div className="relative h-64 shrink-0 overflow-hidden bg-ink-850">
+        {/* REVERT: h-64 + object-cover */}
+        <div className="relative h-[clamp(11rem,30vh,22rem)] shrink-0 overflow-hidden" style={{ background: "#080808" }}>
           {response.artworkUrl ? (
-            <img src={response.artworkUrl} alt={response.itemTitle} className="w-full h-full object-cover" />
+            <img src={response.artworkUrl} alt={response.itemTitle} className="w-full h-full object-contain" />
           ) : (
             <div className="w-full h-full grid place-items-center text-7xl">{meta.emoji}</div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-ink-900/40 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-ink-900 to-transparent pointer-events-none" />
           <button onClick={onClose} className="absolute top-4 right-4 w-10 h-10 grid place-items-center rounded-full bg-ink-950/70 border border-white/10 text-slate-200 hover:text-white hover:bg-ink-800 transition">
             <X className="w-5 h-5" />
           </button>
@@ -111,10 +112,23 @@ export default function AnswerDrawer({ response, onClose, sessionId, onReact }) 
               <div className="w-9 h-9 rounded-full bg-brand-600/30 text-brand-200 grid place-items-center text-sm font-bold shrink-0">
                 {(c.personName || "A").charAt(0).toUpperCase()}
               </div>
-              <div className="bg-white/[0.04] rounded-2xl rounded-tl-sm px-4 py-2.5 flex-1">
+              <div className="bg-white/[0.04] rounded-2xl rounded-tl-sm px-4 py-2.5 flex-1 min-w-0">
                 <div className="text-xs font-semibold text-brand-200 mb-0.5">{c.personName} <span className="text-slate-500 font-normal">· {timeAgo(c.createdAt)}</span></div>
                 {c.text && <div className="text-sm text-slate-100">{c.text}</div>}
-                {c.imageUrl && <img src={c.imageUrl} alt="" className="mt-2 rounded-xl max-h-56 w-full object-cover" />}
+                {/* Comment media: show the WHOLE picture/GIF, never crop.
+                    max-h is capped well inside the drawer's scroll area so a tall
+                    image can't run past the bottom. min-w-0 on this bubble lets a
+                    wide image shrink instead of overflowing.
+                    REVERT: max-h-56 w-full object-cover */}
+                {c.imageUrl && (
+                  <img
+                    src={c.imageUrl}
+                    alt=""
+                    loading="lazy"
+                    className="mt-2 block w-auto h-auto max-w-full max-h-[min(15rem,18vh)] object-contain rounded-lg"
+                    style={{ background: "#080808" }}
+                  />
+                )}
               </div>
             </div>
           ))}
