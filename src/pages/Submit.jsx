@@ -128,16 +128,21 @@ export default function Submit() {
 
         {searching && <div className="text-sm text-slate-500 py-4 flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Searching…</div>}
         {!searching && results.length > 0 && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-80 overflow-y-auto pr-1">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 max-h-96 overflow-y-auto pr-1">
             {results.map((r) => (
               <button key={r.id} onClick={() => setPicked(r)}
-                className={`relative rounded-xl overflow-hidden border text-left transition ${picked?.id === r.id ? "border-brand-400 ring-2 ring-brand-500/40" : "border-white/10 hover:border-white/30"}`}>
-                <div className="aspect-square bg-ink-900 relative">
-                  {r.artworkUrl ? <img src={r.artworkUrl} alt={r.title} className="w-full h-full object-cover" /> : <div className="w-full h-full grid place-items-center text-4xl">{typeMeta(r.itemType).emoji}</div>}
+                className={`df-card group relative overflow-hidden cursor-pointer transition-all duration-[600ms] ease-df h-full flex flex-col text-left ${picked?.id === r.id ? "ring-2 ring-brand-400" : "hover:ring-1 hover:ring-white/20"}`}
+                style={{ background: "var(--dark-grey)" }}>
+                <div className="relative overflow-hidden aspect-[2/3] flex-1 min-h-0" style={{ background: "#080808" }}>
+                  {r.artworkUrl ? (
+                    <img src={r.artworkUrl} alt={r.title} loading="lazy" className="w-full h-full object-contain" />
+                  ) : (
+                    <div className="w-full h-full grid place-items-center text-6xl">{typeMeta(r.itemType).emoji}</div>
+                  )}
                 </div>
-                <div className="p-2">
-                  <div className="text-xs font-bold truncate">{r.title}</div>
-                  {r.subtitle && <div className="text-[11px] text-slate-400 truncate">{r.subtitle}</div>}
+                <div className="px-4 pt-3 pb-3.5 shrink-0">
+                  <h3 className="font-bold leading-tight text-white text-base line-clamp-2">{r.title}</h3>
+                  {r.subtitle && <p className="text-sm text-slate-300/80 mt-1 line-clamp-1">{r.subtitle}</p>}
                 </div>
               </button>
             ))}
