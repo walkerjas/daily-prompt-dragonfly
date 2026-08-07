@@ -62,7 +62,7 @@ export default function AnswerDrawer({ response, onClose, sessionId, onReact }) 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <div className="absolute inset-0 bg-ink-950/70 backdrop-blur-sm animate-fade-up" onClick={onClose} />
-      <aside className="relative w-full max-w-[560px] h-full bg-ink-900 border-l border-white/10 shadow-2xl flex flex-col animate-scale-in">
+      <aside className="relative w-full max-w-[560px] h-[100dvh] bg-ink-900 border-l border-white/10 shadow-2xl flex flex-col animate-scale-in">
         {/* artwork banner */}
         {/* REVERT: h-64 + object-cover */}
         <div className="relative h-[clamp(11rem,30vh,22rem)] shrink-0 overflow-hidden" style={{ background: "#080808" }}>
