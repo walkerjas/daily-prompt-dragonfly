@@ -1,23 +1,39 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import { Crown, Flame, Trophy } from "lucide-react";
-import { api } from "../lib/api.js";
+import { api, getSessionId } from "../lib/api.js";
 import { typeMeta } from "../lib/format.js";
 import Card from "../components/Card.jsx";
+import AnswerDrawer from "../components/AnswerDrawer.jsx";
+import InfoModal from "../components/InfoModal.jsx";
 
 export default function Leaderboard() {
   const [all, setAll] = useState([]);
-  const [byReact, setByReact] = useState([]);
-  const [byShout, setByShout] = useState([]);
+  const [active, setActive] = useState(null);
+  const [info, setInfo] = useState(null);
+  const sessionId = getSessionId();
 
   useEffect(() => {
-    api.responses().then((r) => {
-      setAll(r);
-      const sortedReact = [...r].sort((a, b) => (b.reactionCount || 0) - (a.reactionCount || 0)).slice(0, 18);
-      const sortedShout = [...r].sort((a, b) => (b.shoutCount || 0) - (a.shoutCount || 0)).slice(0, 18);
-      setByReact(sortedReact);
-      setByShout(sortedShout);
-    }).catch(() => {});
+    api.responses().then(setAll).catch(() => {});
   }, []);
+
+  // Re-sort from the live `all` so a heart toggled here reflects immediately.
+  const byReact = useMemo(
+    () => [...all].sort((a, b) => (b.reactionCount || 0) - (a.reactionCount || 0)).slice(0, 18),
+    [all]
+  );
+  const byShout = useMemo(
+    () => [...all].sort((a, b) => (b.shoutCount || 0) - (a.shoutCount || 0)).slice(0, 18),
+    [all]
+  );
+
+  const handleReact = (resp) => {
+    setAll((prev) => prev.map((r) =>
+      r.id === resp.id
+        ? { ...r, hasReacted: !r.hasReacted, reactionCount: Math.max(0, (r.reactionCount ?? 0) + (r.hasReacted ? -1 : 1)) }
+        : r
+    ));
+    api.react(resp.id, sessionId).catch(() => {});
+  };
 
   return (
     <div className="space-y-10 animate-fade-up">
@@ -33,7 +49,7 @@ export default function Leaderboard() {
         </div>
         {byReact.length === 0 ? <Empty /> : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4">
-            {byReact.map((r, i) => <Card key={r.id} response={r} noHearts />)}
+            {byReact.map((r, i) => <Card key={r.id} response={r} onOpen={setActive} onInfo={setInfo} onReact={handleReact} sessionId={sessionId} />)}
           </div>
         )}
       </section>
@@ -45,10 +61,17 @@ export default function Leaderboard() {
         </div>
         {byShout.length === 0 ? <Empty /> : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4">
-            {byShout.map((r) => <Card key={r.id} response={r} noHearts />)}
+            {byShout.map((r) => <Card key={r.id} response={r} onOpen={setActive} onInfo={setInfo} onReact={handleReact} sessionId={sessionId} />)}
           </div>
         )}
       </section>
+
+      {active && (
+        <AnswerDrawer response={active} onClose={() => setActive(null)} sessionId={sessionId} onReact={handleReact} />
+      )}
+      {info && (
+        <InfoModal response={info} onClose={() => setInfo(null)} />
+      )}
     </div>
   );
 }
