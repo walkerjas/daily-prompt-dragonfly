@@ -22,16 +22,16 @@ export default function Card({
         if (e.target.closest("button")) return;
         onOpen?.(response);
       }}
-      className={`df-card group relative overflow-hidden cursor-pointer transition-all duration-[600ms] ease-df ${
-        featured ? "col-span-2 row-span-2" : ""
-      }`}
+      className="df-card group relative overflow-hidden cursor-pointer transition-all duration-[600ms] ease-df h-full flex flex-col"
       style={{ background: "var(--dark-grey)" }}
     >
       {/* clean poster — no text overlays on the image.
           TMDB/Steam artwork is 2:3 portrait, so the frame is 2:3 and the image
           is object-contain: nothing gets cropped off.
+          The FEATURED (most-hearted) card spans 2x2 grid cells, so its poster
+          frame stays 2:3 but is drawn at roughly double the linear size.
           REVERT: featured "aspect-[4/5]" / normal "aspect-square" + object-cover. */}
-      <div className={`relative overflow-hidden ${featured ? "aspect-[2/3]" : "aspect-[2/3]"}`} style={{ background: "#080808" }}>
+      <div className="relative overflow-hidden aspect-[2/3] flex-1 min-h-0" style={{ background: "#080808" }}>
         {response.artworkUrl ? (
           <img
             src={response.artworkUrl}
@@ -40,12 +40,23 @@ export default function Card({
             className="w-full h-full object-contain transition-transform duration-700 group-hover:scale-[1.04]"
           />
         ) : (
-          <div className="w-full h-full grid place-items-center text-6xl">{meta.emoji}</div>
+          <div className={`w-full h-full grid place-items-center ${featured ? "text-8xl" : "text-6xl"}`}>{meta.emoji}</div>
+        )}
+
+        {/* Winner badge — only on the most-hearted card */}
+        {featured && (
+          <div
+            className="absolute top-0 left-0 z-10 flex items-center gap-1.5 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em]"
+            style={{ background: "var(--theme-contrast)", color: "#000" }}
+          >
+            <Heart className="w-3 h-3 fill-current" />
+            Most loved
+          </div>
         )}
       </div>
 
       {/* footer: actions on the left, streaming logo on the right */}
-      <div className="px-4 pt-3 pb-3.5" style={{ background: "var(--dark-grey)" }}>
+      <div className="px-4 pt-3 pb-3.5 shrink-0" style={{ background: "var(--dark-grey)" }}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1">
             <button

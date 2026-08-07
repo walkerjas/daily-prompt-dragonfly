@@ -45,7 +45,8 @@ export default function Board() {
     responses: [...sec.responses].sort((a, b) => (b.reactionCount ?? 0) - (a.reactionCount ?? 0)),
   }));
 
-  // The single most-heart card across the whole board becomes the large featured card.
+  // The single most-hearted card across the whole board becomes the large
+  // featured card, and it is moved to the FRONT of its section.
   let topId = null;
   let topCount = 0;
   for (const sec of sortedLive) {
@@ -56,6 +57,17 @@ export default function Board() {
   }
   // Only enlarge it if it actually has hearts (don't blow up a random 0-heart card).
   if (topCount === 0) topId = null;
+
+  // Hoist the winner to position 0 of its section so it renders first.
+  if (topId != null) {
+    for (const sec of sortedLive) {
+      const i = sec.responses.findIndex((r) => r.id === topId);
+      if (i > 0) {
+        const [win] = sec.responses.splice(i, 1);
+        sec.responses.unshift(win);
+      }
+    }
+  }
 
   if (loading && live.length === 0) {
     return (
@@ -174,7 +186,14 @@ export default function Board() {
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-px" style={{ background: "var(--hairline)" }}>
               {section.responses.map((r, i) => (
-                <div key={r.id} data-anim="scale" data-anim-delay={Math.min(i * 0.03, 0.4)}>
+                // NOTE: the span classes MUST live on this wrapper — it is the
+                // direct grid child. Putting them on <Card> does nothing.
+                <div
+                  key={r.id}
+                  className={r.id === topId ? "col-span-2 row-span-2" : ""}
+                  data-anim="scale"
+                  data-anim-delay={Math.min(i * 0.03, 0.4)}
+                >
                   <Card
                     response={r}
                     featured={r.id === topId}
