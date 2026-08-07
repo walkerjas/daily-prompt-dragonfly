@@ -12,16 +12,26 @@ export default function Board() {
   const [live, setLive] = useState([]);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [active, setActive] = useState(null);
   const [info, setInfo] = useState(null);
   const sessionId = getSessionId();
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (retryOnFail = true) => {
     try {
       const [l, s] = await Promise.all([api.live(), api.stats()]);
       setLive(Array.isArray(l) ? l : []);
       setStats(s);
-    } catch (e) { /* ignore transient */ }
+      setLoadError(false);
+    } catch (e) {
+      // Don't blank the board on a single transient failure — surface it and
+      // allow a retry. This is what caused "blank after submit, refresh fixes".
+      setLoadError(true);
+      if (retryOnFail) {
+        // one automatic retry after a beat, in case it was a mount-time race
+        setTimeout(() => load(false), 600);
+      }
+    }
     finally { setLoading(false); }
   }, []);
 
@@ -70,7 +80,7 @@ export default function Board() {
     }
   }
 
-  if (loading && live.length === 0) {
+  if (loading && live.length === 0 && !loadError) {
     return (
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-px" style={{ background: "var(--hairline)" }}>
         {Array.from({ length: 12 }).map((_, i) => (
@@ -83,17 +93,35 @@ export default function Board() {
   if (live.length === 0) {
     return (
       <div className="max-w-2xl py-16">
-        <div className="df-eyebrow mb-6">Standby</div>
-        <h1 className="df-display mb-8">
-          <span className="df-line-mask"><span data-anim="line">The board is</span></span>
-          <span className="df-line-mask"><span data-anim="line" data-anim-delay={0.08} style={{ color: "var(--theme-contrast)" }}>warming up</span></span>
-        </h1>
-        <p className="mb-10 max-w-md leading-relaxed" style={{ color: "#7d7d7d" }} data-anim="up" data-anim-delay={0.2}>
-          No live prompts yet. An admin can launch one from Settings, or drop the first answer yourself.
-        </p>
-        <button onClick={() => navigate("/submit")} className="btn-primary" data-anim="up" data-anim-delay={0.28}>
-          Submit an answer
-        </button>
+        {loadError ? (
+          <>
+            <div className="df-eyebrow mb-6" style={{ color: "var(--theme-contrast)" }}>Connection hiccup</div>
+            <h1 className="df-display mb-8">
+              <span className="df-line-mask"><span data-anim="line">Couldn't load</span></span>
+              <span className="df-line-mask"><span data-anim="line" data-anim-delay={0.08} style={{ color: "var(--theme-contrast)" }}>the board</span></span>
+            </h1>
+            <p className="mb-10 max-w-md leading-relaxed" style={{ color: "#7d7d7d" }} data-anim="up" data-anim-delay={0.2}>
+              The board data didn't come back. It's usually a momentary blip — give it another go.
+            </p>
+            <button onClick={() => { setLoadError(false); load(); }} className="btn-primary" data-anim="up" data-anim-delay={0.28}>
+              Retry
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="df-eyebrow mb-6">Standby</div>
+            <h1 className="df-display mb-8">
+              <span className="df-line-mask"><span data-anim="line">The board is</span></span>
+              <span className="df-line-mask"><span data-anim="line" data-anim-delay={0.08} style={{ color: "var(--theme-contrast)" }}>warming up</span></span>
+            </h1>
+            <p className="mb-10 max-w-md leading-relaxed" style={{ color: "#7d7d7d" }} data-anim="up" data-anim-delay={0.2}>
+              No live prompts yet. An admin can launch one from Settings, or drop the first answer yourself.
+            </p>
+            <button onClick={() => navigate("/submit")} className="btn-primary" data-anim="up" data-anim-delay={0.28}>
+              Submit an answer
+            </button>
+          </>
+        )}
       </div>
     );
   }
