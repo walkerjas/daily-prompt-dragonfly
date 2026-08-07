@@ -109,7 +109,7 @@ export default function App({ children }) {
   }, []);
 
   return (
-    <div className="df-grid df-grain min-h-full flex flex-col relative">
+    <div className="df-grid df-grain min-h-full flex flex-col relative overflow-x-hidden">
       {/* ---------- Header ---------- */}
       <header
         className="sticky top-0 z-40"

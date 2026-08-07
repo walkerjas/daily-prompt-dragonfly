@@ -100,8 +100,11 @@ export default function Board() {
 
   return (
     <div className="space-y-24">
-      {/* ---------- HERO: oversized masked-line headline ---------- */}
-      <section className="pt-6 pb-4">
+      {/* ---------- HERO: oversized masked-line headline + full-bleed weave ---------- */}
+      <section className="relative pt-6 pb-4">
+        {/* generative WebGL weave: full-bleed behind the hero, text on top */}
+        <HeroWeave className="hidden lg:block absolute top-0 left-1/2 -translate-x-1/2 w-screen h-full -z-10 pointer-events-none opacity-60" />
+
         <div className="flex items-center gap-3 mb-8" data-anim="up">
           <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "var(--theme-contrast)" }} />
           <span className="df-eyebrow">
@@ -110,25 +113,20 @@ export default function Board() {
           <span className="df-rule flex-1 max-w-[240px]" />
         </div>
 
-        {/* headline + generative WebGL weave in the free space to the right */}
-        <div className="flex items-center gap-10">
-          <h1 className="df-display max-w-[16ch] shrink-0">
-            {["What's", "everyone", "into"].map((w, i) => (
-              <span key={i} className="df-line-mask">
-                <span data-anim="line" data-anim-delay={i * 0.08}>{w}</span>
-              </span>
-            ))}
-            <span className="df-line-mask">
-              <span data-anim="line" data-anim-delay={0.24} style={{ color: "var(--theme-contrast)" }}>
-                right now?
-              </span>
+        <h1 className="df-display max-w-[16ch] relative z-10">
+          {["What's", "everyone", "into"].map((w, i) => (
+            <span key={i} className="df-line-mask">
+              <span data-anim="line" data-anim-delay={i * 0.08}>{w}</span>
             </span>
-          </h1>
+          ))}
+          <span className="df-line-mask">
+            <span data-anim="line" data-anim-delay={0.24} style={{ color: "var(--theme-contrast)" }}>
+              right now?
+            </span>
+          </span>
+        </h1>
 
-          <HeroWeave className="hidden lg:block flex-1 self-stretch min-h-[340px] max-w-[560px]" />
-        </div>
-
-        <div className="mt-10 flex flex-wrap items-end justify-between gap-6">
+        <div className="mt-10 flex flex-wrap items-end justify-between gap-6 relative z-10">
           <p className="max-w-md text-[15px] leading-relaxed" style={{ color: "#7d7d7d" }} data-anim="up" data-anim-delay={0.3}>
             Tap any card to comment. Like the ones you love. The most-hearted answer
             takes the featured slot.
