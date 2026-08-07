@@ -122,16 +122,16 @@ export default function HeroEmblem({
 
               // --- chunky pixel grid (the dragonfly "pixelated" signature) ---
               // grid gets finer as the reveal completes
-              float cells = mix(22.0, 74.0, uReveal);
+              float cells = mix(60.0, 165.0, uReveal);
               vec2 grid = vec2(cells, cells / uAspect);
 
               // flowing displacement so the pixel blocks churn
               float n = noise(floor(uv * grid) * 0.28 + uTime * 0.22);
               float n2 = noise(floor(uv * grid) * 0.16 - uTime * 0.14);
-              vec2 push = vec2(n - 0.5, n2 - 0.5) * 0.055 * (1.0 - uReveal * 0.55);
+              vec2 push = vec2(n - 0.5, n2 - 0.5) * 0.022 * (1.0 - uReveal * 0.6);
 
               // cursor parallax
-              push += uMouse * 0.028;
+              push += uMouse * 0.014;
 
               vec2 quv = (floor((uv + push) * grid) + 0.5) / grid;
 

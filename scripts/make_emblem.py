@@ -1,19 +1,25 @@
-"""Build the hero emblem assets from the source image.
+"""Build the hero emblem masks from the user's supplied image.
 
-Produces two PNGs in public/:
-  hero-emblem.png     - full-res white-on-transparent mask (WebGL texture)
-  hero-emblem-px.png  - chunky pre-pixelated mask (CSS fallback)
+The source is a circular emblem on a white background. White is knocked out and
+the subject kept as a white-on-transparent mask, so both the WebGL shader and
+the CSS fallback can tint it with the page's accent colour.
 
-The source is a light image on a white background, so white is knocked out and
-the subject is kept as a white mask whose alpha tracks source darkness. That
-lets both the shader and the CSS mask tint it with the page accent colour.
+Pixelation is FINE (small pixels) — the emblem has detailed linework, so a
+coarse grid destroys it. CELLS controls the fallback grid; the shader does its
+own quantisation at runtime.
+
+Outputs:
+  public/hero-emblem.png     - full-res mask (WebGL texture)
+  public/hero-emblem-px.png  - finely pixelated mask (CSS fallback)
 """
 
 from PIL import Image
 
 SRC = "/home/mcqueen/.hermes/cache/images/img_35e515061eaa.jpeg"
-OUT = "/home/mcqueen/dp-dragonfly-demo/public/hero-emblem.png"
-OUT_PX = "/home/mcqueen/dp-dragonfly-demo/public/hero-emblem-px.png"
+OUT_DIR = "/home/mcqueen/dp-dragonfly-demo/public"
+
+# Small pixels: high cell count across the width.
+CELLS = 170
 
 im = Image.open(SRC).convert("RGBA")
 w, h = im.size
@@ -23,30 +29,35 @@ for y in range(h):
     for x in range(w):
         r, g, b, _ = px[x, y]
         lum = (r + g + b) / 3
-        if lum > 238:
+        if lum > 240:
             px[x, y] = (0, 0, 0, 0)
         else:
-            # boost contrast so the linework reads as a solid graphic shape
-            a = (238 - lum) / 238
-            a = min(1.0, a * 2.6)
+            a = min(1.0, ((240 - lum) / 240) * 2.4)
             px[x, y] = (255, 255, 255, int(a * 255))
 
-im.save(OUT)
+# Upscale the full-res mask so the shader has detail to sample.
+im.resize((w * 2, h * 2), Image.LANCZOS).save(f"{OUT_DIR}/hero-emblem.png")
 
-# Chunky pixelation: downsample hard, then blow back up with NEAREST.
-CELLS = 46
-small = im.resize((CELLS, int(CELLS * h / w)), Image.BILINEAR)
-# harden alpha into steps so cells are crisp squares, not a soft gradient
+# Fine pixelation for the CSS fallback: downsample to CELLS wide, harden the
+# alpha into steps, then blow back up with NEAREST so each cell is a crisp square.
+small = im.resize((CELLS, max(1, int(CELLS * h / w))), Image.BILINEAR)
 sp = small.load()
 for y in range(small.size[1]):
     for x in range(small.size[0]):
-        r, g, b, a = sp[x, y]
-        a = 0 if a < 60 else (150 if a < 150 else 255)
-        sp[x, y] = (255, 255, 255, a)
-pixelated = small.resize((w * 2, h * 2), Image.NEAREST)
-pixelated.save(OUT_PX)
+        _, _, _, a = sp[x, y]
+        sp[x, y] = (255, 255, 255, 0 if a < 45 else (140 if a < 150 else 255))
+small.resize((w * 2, h * 2), Image.NEAREST).save(f"{OUT_DIR}/hero-emblem-px.png")
 
-for path, img in ((OUT, im), (OUT_PX, pixelated)):
-    opaque = sum(1 for p in img.getdata() if p[3] > 10)
+# ASCII preview so the shape can be verified without a vision model.
+chars = " .:-=+*#%@"
+prev = small.resize((56, 42))
+pp = prev.load()
+print("--- preview ---")
+for y in range(42):
+    print("".join(chars[min(9, pp[x, y][3] * 10 // 256)] for x in range(56)))
+
+for name in ("hero-emblem.png", "hero-emblem-px.png"):
+    img = Image.open(f"{OUT_DIR}/{name}")
+    opaque = sum(1 for q in img.getdata() if q[3] > 10)
     total = img.size[0] * img.size[1]
-    print(f"{path} {img.size} opaque={100*opaque/total:.1f}%")
+    print(f"{name} {img.size} opaque={100*opaque/total:.1f}% cells={CELLS}")
