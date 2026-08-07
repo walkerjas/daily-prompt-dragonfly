@@ -100,11 +100,8 @@ export default function Board() {
 
   return (
     <div className="space-y-24">
-      {/* ---------- HERO: oversized masked-line headline + full-bleed weave ---------- */}
+      {/* ---------- HERO: oversized masked-line headline + weave band ---------- */}
       <section className="relative pt-6 pb-4">
-        {/* generative WebGL weave: full-bleed behind the hero, text on top */}
-        <HeroWeave className="hidden lg:block absolute top-0 left-1/2 -translate-x-1/2 w-screen h-full -z-10 pointer-events-none opacity-60" />
-
         <div className="flex items-center gap-3 mb-8" data-anim="up">
           <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "var(--theme-contrast)" }} />
           <span className="df-eyebrow">
@@ -113,20 +110,25 @@ export default function Board() {
           <span className="df-rule flex-1 max-w-[240px]" />
         </div>
 
-        <h1 className="df-display max-w-[16ch] relative z-10">
-          {["What's", "everyone", "into"].map((w, i) => (
-            <span key={i} className="df-line-mask">
-              <span data-anim="line" data-anim-delay={i * 0.08}>{w}</span>
+        {/* headline with a full-bleed weave behind it, pinned to the headline's
+            band only (not the whole hero) so the eyebrow and subtext stay clear */}
+        <div className="relative inline-block w-full">
+          <HeroWeave className="hidden lg:block absolute top-0 left-1/2 -translate-x-1/2 w-screen h-full -z-10 pointer-events-none opacity-60" />
+          <h1 className="df-display max-w-[16ch] relative z-10">
+            {["What's", "everyone", "into"].map((w, i) => (
+              <span key={i} className="df-line-mask">
+                <span data-anim="line" data-anim-delay={i * 0.08}>{w}</span>
+              </span>
+            ))}
+            <span className="df-line-mask">
+              <span data-anim="line" data-anim-delay={0.24} style={{ color: "var(--theme-contrast)" }}>
+                right now?
+              </span>
             </span>
-          ))}
-          <span className="df-line-mask">
-            <span data-anim="line" data-anim-delay={0.24} style={{ color: "var(--theme-contrast)" }}>
-              right now?
-            </span>
-          </span>
-        </h1>
+          </h1>
+        </div>
 
-        <div className="mt-10 flex flex-wrap items-end justify-between gap-6 relative z-10">
+        <div className="mt-10 flex flex-wrap items-end justify-between gap-6">
           <p className="max-w-md text-[15px] leading-relaxed" style={{ color: "#7d7d7d" }} data-anim="up" data-anim-delay={0.3}>
             Tap any card to comment. Like the ones you love. The most-hearted answer
             takes the featured slot.

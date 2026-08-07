@@ -242,5 +242,5 @@ export default function HeroWeave({ className = "" }) {
     };
   }, []);
 
-  return <div ref={mountRef} className={`relative overflow-hidden ${className}`} />;
+  return <div ref={mountRef} className={`overflow-hidden ${className}`} />;
 }
