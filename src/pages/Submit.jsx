@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Loader2, Send, X, ImagePlus, Check } from "lucide-react";
+import HeroWeave from "../components/HeroWeave.jsx";
 import { api, getSessionId } from "../lib/api.js";
 import { typeMeta } from "../lib/format.js";
 
@@ -73,7 +74,11 @@ export default function Submit() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto animate-fade-up">
+    <div className="relative">
+      {/* full-bleed WebGL weave behind the submit window, left-to-right margins */}
+      <HeroWeave className="absolute inset-x-0 top-0 h-full -z-10 pointer-events-none opacity-60" />
+
+      <div className="relative z-10 max-w-3xl mx-auto animate-fade-up">
       <h1 className="font-display font-extrabold text-3xl mb-1">Add your answer</h1>
       <p className="text-slate-400 mb-6">Pick the live prompt, search for your pick, and post it to the board.</p>
 
@@ -169,6 +174,7 @@ export default function Submit() {
       <button disabled={!qid || !picked || busy} onClick={submit} className="btn-primary w-full py-3.5 text-base">
         {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />} Post to board
       </button>
+      </div>
     </div>
   );
 }
