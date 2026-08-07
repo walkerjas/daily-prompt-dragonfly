@@ -176,6 +176,22 @@ body {
   }
   .df-card:hover::after { border-color: var(--theme-contrast); }
 
+  /* Hero emblem fallback (no WebGL): the accent-tinted mask still breathes and
+     drifts, so the hero is never a dead static square. Pixelation is faked with
+     a stepped drop-shadow grid + image-rendering on the mask. */
+  .df-emblem-fallback {
+    animation: df-emblem-breathe 6s var(--ease-df) infinite;
+    image-rendering: pixelated;
+    will-change: transform, opacity;
+  }
+  @keyframes df-emblem-breathe {
+    0%, 100% { transform: scale(1) translateY(0); opacity: 0.92; }
+    50%      { transform: scale(1.035) translateY(-8px); opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .df-emblem-fallback { animation: none; }
+  }
+
   /* Oversized display heading, dragonfly's signature */
   .df-display {
     @apply font-display font-medium;
