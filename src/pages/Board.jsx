@@ -130,8 +130,8 @@ export default function Board() {
 
         <div className="mt-10 flex flex-wrap items-end justify-between gap-6">
           <p className="max-w-md text-[15px] leading-relaxed" style={{ color: "#7d7d7d" }} data-anim="up" data-anim-delay={0.3}>
-            Tap any card to comment. Like the ones you love. The most-hearted answer
-            takes the featured slot.
+            Submit an answer for the active question, or tap any card to comment. Like
+            the ones you love — the most-hearted answer takes the featured slot.
           </p>
           <button
             onClick={() => navigate("/submit")}
