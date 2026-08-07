@@ -18,8 +18,8 @@ from PIL import Image
 SRC = "/home/mcqueen/.hermes/cache/images/img_35e515061eaa.jpeg"
 OUT_DIR = "/home/mcqueen/dp-dragonfly-demo/public"
 
-# Small pixels: high cell count across the width.
-CELLS = 170
+# Small pixels to match the finer WebGL grid: high cell count across the width.
+CELLS = 300
 
 im = Image.open(SRC).convert("RGBA")
 w, h = im.size

@@ -86,7 +86,7 @@ export default function HeroEmblem({
           uRes: { value: new THREE.Vector2(w, h) },
           uAspect: { value: 405 / 304 },
           uReveal: { value: 0 },
-          uGranularity: { value: 13.0 }, // px per pixel-cell; lower = chunkier
+          uGranularity: { value: 30.0 }, // px per pixel-cell; higher = smaller pixels
           uScroll: { value: 0.05 }, // master column-scroll speed
         };
 
