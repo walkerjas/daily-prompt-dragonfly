@@ -128,7 +128,7 @@ export default function Submit() {
 
         {searching && <div className="text-sm text-slate-500 py-4 flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Searching…</div>}
         {!searching && results.length > 0 && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 max-h-96 overflow-y-auto pr-1">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 max-h-96 overflow-y-auto pr-1" data-lenis-prevent>
             {results.map((r) => (
               <button key={r.id} onClick={() => setPicked(r)}
                 className={`df-card group relative overflow-hidden cursor-pointer transition-all duration-[600ms] ease-df h-full flex flex-col text-left ${picked?.id === r.id ? "ring-2 ring-brand-400" : "hover:ring-1 hover:ring-white/20"}`}
