@@ -245,10 +245,10 @@ function BracketPanel() {
             </div>
             {searching && <div className="text-sm text-slate-500 py-3 flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Searching…</div>}
             {!searching && results.length > 0 && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 max-h-64 overflow-y-auto">
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 mt-3 max-h-64 overflow-y-auto">
                 {results.map((r) => (
                   <button key={r.id} onClick={() => addEntry(r)} className="relative rounded-xl overflow-hidden border border-white/10 hover:border-brand-400/60 text-left transition">
-                    <div className="aspect-square bg-ink-900">{r.artworkUrl ? <img src={r.artworkUrl} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full grid place-items-center text-3xl">{typeMeta(r.itemType).emoji}</div>}</div>
+                    <div className="aspect-[2/3] bg-ink-900">{r.artworkUrl ? <img src={r.artworkUrl} alt="" className="w-full h-full object-contain" /> : <div className="w-full h-full grid place-items-center text-3xl">{typeMeta(r.itemType).emoji}</div>}</div>
                     <div className="p-1.5"><div className="text-[11px] font-bold truncate">{r.title}</div></div>
                     <div className="absolute top-1 right-1 w-6 h-6 grid place-items-center rounded-full bg-brand-600 text-white"><Plus className="w-3.5 h-3.5" /></div>
                   </button>
@@ -257,16 +257,16 @@ function BracketPanel() {
             )}
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
+          <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-8 gap-2">
             {entries.map((e) => (
               <div key={e.id} className="relative rounded-xl overflow-hidden border border-white/10 bg-ink-900">
-                <div className="aspect-square">{e.artwork_url ? <img src={e.artwork_url} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full grid place-items-center text-3xl">{typeMeta(e.item_type).emoji}</div>}</div>
+                <div className="aspect-[2/3]">{e.artwork_url ? <img src={e.artwork_url} alt="" className="w-full h-full object-contain" /> : <div className="w-full h-full grid place-items-center text-3xl">{typeMeta(e.item_type).emoji}</div>}</div>
                 <div className="p-2"><div className="text-[11px] font-bold truncate">{e.title}</div></div>
                 <button onClick={() => api.bracket.removeEntry(active.id, e.id).then(load)} className="absolute top-1 right-1 w-6 h-6 grid place-items-center rounded-full bg-rose-600/80 text-white"><X className="w-3.5 h-3.5" /></button>
               </div>
             ))}
             {Array.from({ length: Math.max(0, active.capacity - entries.length) }).map((_, i) => (
-              <div key={`slot-${i}`} className="rounded-xl border border-dashed border-white/15 grid place-items-center aspect-square text-slate-600 text-sm">Slot</div>
+              <div key={`slot-${i}`} className="rounded-xl border border-dashed border-white/15 grid place-items-center aspect-[2/3] text-slate-600 text-sm">Slot</div>
             ))}
           </div>
         </div>
