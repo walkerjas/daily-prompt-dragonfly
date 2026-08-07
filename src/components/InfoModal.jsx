@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { X, ExternalLink, Play, Loader2 } from "lucide-react";
 import { api } from "../lib/api.js";
 import { typeMeta } from "../lib/format.js";
@@ -6,10 +6,16 @@ import { typeMeta } from "../lib/format.js";
 // On-site info card for a movie/TV pick. Shows the TMDB overview + where to
 // watch. The ONLY way out to an external site is the "View on TMDB" link — so
 // people stay on the board unless they deliberately choose to leave.
-export default function InfoModal({ response, onClose }) {
+//
+// The panel is anchored next to the card that triggered it (to the right if
+// there's room, otherwise to the left; vertically aligned to the card and
+// clamped inside the viewport). With no anchor it falls back to centered.
+export default function InfoModal({ response, anchor, onClose }) {
   const [meta, setMeta] = useState(null);
   const [watch, setWatch] = useState(null);
   const [loading, setLoading] = useState(true);
+  const panelRef = useRef(null);
+  const [pos, setPos] = useState(null); // {top, left} once computed
 
   useEffect(() => {
     if (!response) return;
@@ -22,6 +28,48 @@ export default function InfoModal({ response, onClose }) {
       setMeta(m); setWatch(w); setLoading(false);
     });
   }, [response]);
+
+  // Position the panel beside the originating card, recomputed on resize/scroll.
+  useLayoutEffect(() => {
+    if (!response) return;
+    const compute = () => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      const vw = window.innerWidth, vh = window.innerHeight;
+      const margin = 12;
+      const pw = panel.offsetWidth, ph = panel.offsetHeight;
+
+      if (!anchor || !anchor.getBoundingClientRect) {
+        // centered fallback
+        setPos({
+          top: Math.max(margin, (vh - ph) / 2),
+          left: Math.max(margin, (vw - pw) / 2),
+        });
+        return;
+      }
+      const r = anchor.getBoundingClientRect();
+      let top = Math.min(Math.max(r.top, margin), Math.max(margin, vh - ph - margin));
+      let left;
+      const rightRoom = vw - r.right - margin;
+      const leftRoom = r.left - margin;
+      if (rightRoom >= pw) {
+        left = r.right + margin; // to the right of the card
+      } else if (leftRoom >= pw) {
+        left = r.left - pw - margin; // to the left of the card
+      } else {
+        // Not enough horizontal room — center horizontally but keep card's row.
+        left = Math.min(Math.max((vw - pw) / 2, margin), vw - pw - margin);
+      }
+      setPos({ top: Math.round(top), left: Math.round(left) });
+    };
+    compute();
+    window.addEventListener("resize", compute);
+    window.addEventListener("scroll", compute, true);
+    return () => {
+      window.removeEventListener("resize", compute);
+      window.removeEventListener("scroll", compute, true);
+    };
+  }, [response, anchor]);
 
   if (!response) return null;
   const t = typeMeta(response.itemType);
@@ -42,11 +90,15 @@ export default function InfoModal({ response, onClose }) {
     ) : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-ink-950/80 backdrop-blur-sm animate-fade-up" onClick={onClose} />
-      <aside className="relative w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-3xl bg-ink-900 border border-white/10 shadow-2xl animate-scale-in">
+    <div className="fixed inset-0 z-50">
+      {/* dimmed backdrop — click anywhere to close */}
+      <div className="absolute inset-0 bg-ink-950/60 backdrop-blur-sm animate-fade-up" onClick={onClose} />
+      <aside
+        ref={panelRef}
+        className="absolute w-[min(28rem,calc(100vw-24px))] max-h-[calc(100vh-24px)] overflow-y-auto rounded-3xl bg-ink-900 border border-white/10 shadow-2xl animate-scale-in"
+        style={pos ? { top: pos.top, left: pos.left } : { top: -9999, left: -9999, visibility: "hidden" }}
+      >
         {/* hero */}
-        {/* REVERT: h-52 + object-cover */}
         <div className="relative h-[19rem] shrink-0 overflow-hidden" style={{ background: "#080808" }}>
           {response.artworkUrl ? (
             <img src={response.artworkUrl} alt={response.itemTitle} className="w-full h-full object-contain" />

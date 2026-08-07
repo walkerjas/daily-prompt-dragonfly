@@ -1,6 +1,6 @@
 import { Heart, MessageCircle, Info } from "lucide-react";
 import { typeMeta } from "../lib/format.js";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { api } from "../lib/api.js";
 
 export default function Card({
@@ -16,9 +16,11 @@ export default function Card({
   const meta = typeMeta(response.itemType);
   const reacted = !!response.hasReacted;
   const hearted = reacted || (response.reactionCount ?? 0) > 0;
+  const cardRef = useRef(null);
 
   return (
     <div
+      ref={cardRef}
       onClick={(e) => {
         if (e.target.closest("button")) return;
         onOpen?.(response);
@@ -81,7 +83,7 @@ export default function Card({
             </button>
 
             <button
-              onClick={(e) => { e.stopPropagation(); onInfo?.(response); }}
+              onClick={(e) => { e.stopPropagation(); onInfo?.(response, cardRef.current); }}
               className="w-8 h-8 grid place-items-center  text-slate-400 hover:text-[color:var(--theme-contrast)] hover:bg-white/10 transition"
               aria-label="More info"
               title="More info"

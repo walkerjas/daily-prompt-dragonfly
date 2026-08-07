@@ -10,6 +10,7 @@ export default function Leaderboard() {
   const [all, setAll] = useState([]);
   const [active, setActive] = useState(null);
   const [info, setInfo] = useState(null);
+  const [infoAnchor, setInfoAnchor] = useState(null);
   const sessionId = getSessionId();
 
   useEffect(() => {
@@ -49,7 +50,7 @@ export default function Leaderboard() {
         </div>
         {byReact.length === 0 ? <Empty /> : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4">
-            {byReact.map((r, i) => <Card key={r.id} response={r} onOpen={setActive} onInfo={setInfo} onReact={handleReact} sessionId={sessionId} />)}
+            {byReact.map((r, i) => <Card key={r.id} response={r} onOpen={setActive} onInfo={(resp, anchor) => { setInfo(resp); setInfoAnchor(anchor); }} onReact={handleReact} sessionId={sessionId} />)}
           </div>
         )}
       </section>
@@ -61,7 +62,7 @@ export default function Leaderboard() {
         </div>
         {byShout.length === 0 ? <Empty /> : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4">
-            {byShout.map((r) => <Card key={r.id} response={r} onOpen={setActive} onInfo={setInfo} onReact={handleReact} sessionId={sessionId} />)}
+            {byShout.map((r) => <Card key={r.id} response={r} onOpen={setActive} onInfo={(resp, anchor) => { setInfo(resp); setInfoAnchor(anchor); }} onReact={handleReact} sessionId={sessionId} />)}
           </div>
         )}
       </section>
@@ -70,7 +71,7 @@ export default function Leaderboard() {
         <AnswerDrawer response={active} onClose={() => setActive(null)} sessionId={sessionId} onReact={handleReact} />
       )}
       {info && (
-        <InfoModal response={info} onClose={() => setInfo(null)} />
+        <InfoModal response={info} anchor={infoAnchor} onClose={() => { setInfo(null); setInfoAnchor(null); }} />
       )}
     </div>
   );

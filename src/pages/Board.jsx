@@ -15,6 +15,7 @@ export default function Board() {
   const [loadError, setLoadError] = useState(false);
   const [active, setActive] = useState(null);
   const [info, setInfo] = useState(null);
+  const [infoAnchor, setInfoAnchor] = useState(null);
   const sessionId = getSessionId();
 
   const load = useCallback(async (attempt = 1) => {
@@ -235,7 +236,7 @@ export default function Board() {
                     response={r}
                     featured={r.id === topId}
                     onOpen={setActive}
-                    onInfo={setInfo}
+                    onInfo={(r, anchor) => { setInfo(r); setInfoAnchor(anchor); }}
                     onReact={handleReact}
                     sessionId={sessionId}
                   />
@@ -250,7 +251,7 @@ export default function Board() {
         <AnswerDrawer response={active} onClose={() => setActive(null)} sessionId={sessionId} onReact={handleReact} />
       )}
       {info && (
-        <InfoModal response={info} onClose={() => setInfo(null)} />
+        <InfoModal response={info} anchor={infoAnchor} onClose={() => { setInfo(null); setInfoAnchor(null); }} />
       )}
     </div>
   );
