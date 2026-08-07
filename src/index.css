@@ -42,6 +42,29 @@ body,
   height: 100%;
 }
 
+/* ---- Lenis smooth-scroll required CSS ----
+   Without these, our `html,body{height:100%}` collapses the document's
+   scrollable height in Lenis's measurement, so Lenis computes a scroll
+   limit of 0, swallows the wheel, and scrolls nothing (while the native
+   scrollbar still works). These rules only apply while Lenis is active
+   (it adds `.lenis` to <html>), so the no-JS fallback is untouched. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
 html {
   scroll-behavior: smooth;
 }
