@@ -205,15 +205,14 @@ export default function Board() {
         </div>
 
         {stats && (
-          <div className="mt-14 grid grid-cols-2 md:grid-cols-2" style={{ borderTop: "1px solid var(--hairline)" }}>
+          <div className="mt-14 flex flex-wrap gap-x-12 gap-y-2" style={{ borderTop: "1px solid var(--hairline)" }}>
             {[
               ["Answers", totalResponses],
               ["Prompts live", live.length],
             ].map(([label, val], i) => (
               <div
                 key={label}
-                className="py-7 px-1"
-                style={{ borderRight: i < 1 ? "1px solid var(--hairline)" : "none" }}
+                className="py-7"
                 data-anim="up"
                 data-anim-delay={0.1 + i * 0.07}
               >
