@@ -12,15 +12,18 @@ export default function Bracket() {
   const [searching, setSearching] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  const load = async () => {
+  const load = async (first = false) => {
+    if (first) setLoading(true);
     const s = await api.bracket.settings().catch(() => ({ visible: false }));
     setVisible(s.visible);
     const a = await api.bracket.active(sessionId).catch(() => null);
     setActive(a);
+    if (first) setLoading(false);
   };
 
-  useEffect(() => { load(); const t = setInterval(load, 6000); return () => clearInterval(t); }, []);
+  useEffect(() => { load(true); const t = setInterval(() => load(false), 6000); return () => clearInterval(t); }, []);
 
   useEffect(() => {
     const tm = setTimeout(async () => {
@@ -32,7 +35,7 @@ export default function Bracket() {
     return () => clearTimeout(tm);
   }, [entryQuery]);
 
-  if (!visible) {
+  if (!loading && !visible) {
     return (
       <div className="card-surface rounded-3xl p-12 text-center max-w-xl mx-auto animate-fade-up">
         <Trophy className="w-12 h-12 text-gold-400 mx-auto mb-4" />
@@ -42,7 +45,7 @@ export default function Bracket() {
     );
   }
 
-  if (!active) {
+  if (!loading && !active) {
     return (
       <div className="card-surface rounded-3xl p-12 text-center max-w-xl mx-auto animate-fade-up">
         <Trophy className="w-12 h-12 text-gold-400 mx-auto mb-4" />
