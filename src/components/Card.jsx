@@ -40,6 +40,7 @@ export default function Card({
             src={response.artworkUrl}
             alt={response.itemTitle}
             loading="lazy"
+            decoding="async"
             className="w-full h-full object-contain transition-transform duration-700 group-hover:scale-[1.04]"
           />
         ) : (
@@ -113,14 +114,28 @@ export default function Card({
   );
 }
 
+// Per-title cache so the external TMDB call fires once per title, not once per
+// card mount (the Board reloads every 8s and re-mounts cards, which would
+// otherwise stampede TMDB). Keyed by externalId; value is the resolved badge.
+const WATCH_CACHE = new Map();
+
 // Streaming-service logo shown in the footer (right side). Lazily fetched for
 // TMDB-backed titles; renders nothing when there's no streaming data.
 function StreamingBadge({ response }) {
-  const [prov, setProv] = useState(null);
+  const [prov, setProv] = useState(() => WATCH_CACHE.get(response.externalId) || null);
   useEffect(() => {
-    if (response.externalId?.startsWith("tmdb")) {
-      api.watch(response.externalId).then((d) => setProv(d.stream?.[0] || d.rent?.[0] || d.buy?.[0] || null)).catch(() => {});
-    }
+    const id = response.externalId;
+    if (!id?.startsWith("tmdb")) return;
+    if (WATCH_CACHE.has(id)) { setProv(WATCH_CACHE.get(id) || null); return; }
+    let alive = true;
+    api.watch(id)
+      .then((d) => {
+        const p = d.stream?.[0] || d.rent?.[0] || d.buy?.[0] || null;
+        WATCH_CACHE.set(id, p);
+        if (alive) setProv(p);
+      })
+      .catch(() => { if (alive) WATCH_CACHE.set(id, null); });
+    return () => { alive = false; };
   }, [response.externalId]);
   if (!prov) return null;
   return (

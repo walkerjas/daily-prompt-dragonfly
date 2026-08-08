@@ -48,6 +48,27 @@ function shoutCount(id) {
   return db.prepare("SELECT COUNT(*) AS c FROM shouts WHERE response_id = ?").get(id).c;
 }
 
+// Batch reaction + shout counts for a set of response ids in TWO queries
+// instead of 2N (one per response). Returns a Map<id, {reactionCount, shoutCount}>.
+function attachCounts(rows) {
+  if (!rows.length) return rows;
+  const ids = rows.map((r) => r.id);
+  const ph = ids.map(() => "?").join(",");
+  const rc = new Map(
+    all(`SELECT response_id, COUNT(*) c FROM reactions WHERE response_id IN (${ph}) GROUP BY response_id`, ids)
+      .map((x) => [x.response_id, x.c])
+  );
+  const sc = new Map(
+    all(`SELECT response_id, COUNT(*) c FROM shouts WHERE response_id IN (${ph}) GROUP BY response_id`, ids)
+      .map((x) => [x.response_id, x.c])
+  );
+  return rows.map((r) => ({
+    ...r,
+    reactionCount: rc.get(r.id) || 0,
+    shoutCount: sc.get(r.id) || 0,
+  }));
+}
+
 async function autoActivateScheduled() {
   const due = all("SELECT * FROM questions WHERE is_live = 0 AND scheduled_at IS NOT NULL AND scheduled_at <= ?", [nowIso()]);
   for (const qrow of due) {
@@ -57,7 +78,7 @@ async function autoActivateScheduled() {
   }
 }
 
-function fmtResponse(r, sessionId) {
+function fmtResponse(r, sessionId, reactionCount = 0, shoutCount = 0) {
   if (!r) return null;
   const reacted = sessionId
     ? db.prepare("SELECT 1 FROM reactions WHERE response_id = ? AND session_id = ?").get(r.id, sessionId) != null
@@ -74,9 +95,9 @@ function fmtResponse(r, sessionId) {
     streamingServices: r.streaming_services,
     externalId: r.external_id,
     createdAt: iso(r.created_at),
-    reactionCount: reactionCount(r.id),
+    reactionCount,
     hasReacted: !!reacted,
-    shoutCount: shoutCount(r.id),
+    shoutCount,
     tmdbUrl: tmdbPageUrl(r.external_id),
   };
 }
@@ -116,7 +137,9 @@ app.get("/api/questions/live", async (c, res) => {
   const live = all("SELECT * FROM questions WHERE is_live = 1 ORDER BY live_slot");
   const result = live.map((qrow) => {
     const qf = fmtQ(qrow);
-    const responses = all("SELECT * FROM responses WHERE question_id = ? ORDER BY created_at DESC", [qrow.id]).map((r) => fmtResponse(r, sid));
+    const raw = all("SELECT * FROM responses WHERE question_id = ? ORDER BY created_at DESC", [qrow.id]);
+    const counted = attachCounts(raw);
+    const responses = counted.map((r) => fmtResponse(r, sid, r.reactionCount, r.shoutCount));
     return { question: { ...qf, responseCount: respCount(qrow.id) }, responses };
   });
   res.set("Cache-Control", "no-store");
@@ -169,14 +192,16 @@ app.put("/api/questions/:id/slot/:slot", (c, res) => {
 // ---- responses ----
 app.get("/api/questions/:id/responses", (c, res) => {
   const sid = getSession(c);
-  const rows = all("SELECT * FROM responses WHERE question_id = ? ORDER BY created_at DESC", [c.params.id]);
-  res.json(rows.map((r) => fmtResponse(r, sid)));
+  const raw = all("SELECT * FROM responses WHERE question_id = ? ORDER BY created_at DESC", [c.params.id]);
+  const counted = attachCounts(raw);
+  res.json(counted.map((r) => fmtResponse(r, sid, r.reactionCount, r.shoutCount)));
 });
 
 app.get("/api/responses", (c, res) => {
   const sid = getSession(c);
-  const rows = all("SELECT * FROM responses ORDER BY created_at DESC");
-  res.json(rows.map((r) => fmtResponse(r, sid)));
+  const raw = all("SELECT * FROM responses ORDER BY created_at DESC");
+  const counted = attachCounts(raw);
+  res.json(counted.map((r) => fmtResponse(r, sid, r.reactionCount, r.shoutCount)));
 });
 
 app.post("/api/questions/:id/responses", (c, res) => {

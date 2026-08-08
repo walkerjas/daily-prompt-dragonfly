@@ -77,8 +77,10 @@ export default function Board() {
         ? { ...r, hasReacted: !r.hasReacted, reactionCount: Math.max(0, r.reactionCount + (r.hasReacted ? -1 : 1)) }
         : r),
     })));
+    // Fire-and-forget: the optimistic update is already on screen, and the
+    // 8s poll re-syncs authoritative counts. Re-fetching here made every
+    // heart click re-sort + reshuffle the whole board (visible jump/lag).
     try { await api.react(resp.id, sessionId); } catch {}
-    finally { load(); }
   };
 
   const totalResponses = live.reduce((a, s) => a + s.responses.length, 0);

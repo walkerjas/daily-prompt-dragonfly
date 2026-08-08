@@ -140,7 +140,7 @@ body {
   .btn {
     @apply inline-flex items-center justify-center gap-2 px-5 py-3 text-[13px] font-medium uppercase tracking-[0.12em] disabled:opacity-40 disabled:cursor-not-allowed;
     border-radius: 0;
-    transition: all 0.5s var(--ease-df);
+    transition: background-color 0.5s var(--ease-df), color 0.5s var(--ease-df), border-color 0.5s var(--ease-df);
   }
   .btn-primary {
     @apply btn;
