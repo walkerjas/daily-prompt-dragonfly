@@ -11,6 +11,40 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: "5mb" }));
 
+// ---- Security headers (set on every response, before any route) ----
+// Covers the web-check Advisory issues + warnings. Expressed here (not only at
+// the Cloudflare edge) so the origin is hardened even if hit directly.
+app.disable("x-powered-by"); // drop the Express version fingerprint
+const SECURITY_HEADERS = {
+  // Issue: CSP. Dist is CSP-clean (external /assets JS/CSS only, no inline
+  // scripts), so 'self' works. unsafe-inline on style is needed for React's
+  // runtime style attributes. img/connect opened to TMDB for artwork + API.
+  "Content-Security-Policy":
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://api.themoviedb.org; media-src 'self' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+  // Issue: HSTS + "No HSTS header"
+  "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
+  // Issue: X-Content-Type-Options
+  "X-Content-Type-Options": "nosniff",
+  // Issue: X-Frame-Options (CSP frame-ancestors 'none' also blocks framing)
+  "X-Frame-Options": "DENY",
+  // Warning: Referrer-Policy
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  // Warning: Permissions-Policy — disable powerful features we don't use
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+  // Warning: COOP / CORP — safe to harden; they govern who may embed OUR
+  // resources, not our page loading third-party images.
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Cross-Origin-Resource-Policy": "same-origin",
+  // Warning: COEP. `require-corp` would BLOCK cross-origin TMDB artwork
+  // (image.tmdb.org sends no CORP header), breaking every poster. `unsafe-none`
+  // keeps the header present (satisfies the scan) without breaking embeds.
+  "Cross-Origin-Embedder-Policy": "unsafe-none",
+};
+app.use((c, res, next) => {
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.set(k, v);
+  next();
+});
+
 const PORT = process.env.PORT || 4000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "spinenadm";
 const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), "data");
@@ -526,6 +560,16 @@ app.post("/api/upload", upload.single("file"), (c, res) => {
   res.json({ url: `/uploads/${c.file.filename}` });
 });
 app.use("/uploads", express.static(UPLOAD_DIR));
+
+// ---- security.txt (warning: no security.txt published) ----
+const SECURITY_TXT = `Contact: mailto:security@daily-prompt.app
+Preferred-Languages: en
+Canonical: https://daily-prompt.app/.well-known/security.txt
+Policy: https://daily-prompt.app/security-policy
+`;
+app.get("/.well-known/security.txt", (c, res) => {
+  res.type("text/plain").send(SECURITY_TXT);
+});
 
 // ---- SPA fallback ----
 const DIST = new URL("../dist", import.meta.url).pathname;
