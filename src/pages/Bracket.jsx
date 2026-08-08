@@ -35,7 +35,12 @@ export default function Bracket() {
     return () => clearTimeout(tm);
   }, [entryQuery]);
 
-  if (!loading && !visible) {
+  // While the initial fetch is in flight, render nothing. This avoids BOTH
+  // the old "No bracket running" flash AND the null-crash on active.entries
+  // (active is still null until the first load() resolves).
+  if (loading) return null;
+
+  if (!visible) {
     return (
       <div className="card-surface rounded-3xl p-12 text-center max-w-xl mx-auto animate-fade-up">
         <Trophy className="w-12 h-12 text-gold-400 mx-auto mb-4" />
@@ -45,7 +50,7 @@ export default function Bracket() {
     );
   }
 
-  if (!loading && !active) {
+  if (!active) {
     return (
       <div className="card-surface rounded-3xl p-12 text-center max-w-xl mx-auto animate-fade-up">
         <Trophy className="w-12 h-12 text-gold-400 mx-auto mb-4" />
